@@ -107,6 +107,14 @@ table.mt .lab{position:sticky;left:-14px;z-index:2;background:var(--bg);padding:
   font-weight:700;font-size:13px;cursor:pointer;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .colh:active{box-shadow:var(--sh-in)}
 .colh.ref{background:transparent;box-shadow:none;color:var(--muted);cursor:pointer;border:1.5px dashed #c6cdd9}
+.colh.hascam{padding-right:40px}
+table.mt th{position:relative}
+.colcam{position:absolute;top:2px;right:2px;width:34px;height:34px;border:0;border-radius:9px;background:transparent;
+  color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0}
+.colcam:active{box-shadow:var(--sh-in)}
+.colcam .n{position:absolute;top:1px;right:0;background:var(--blue);color:#fff;font-size:9.5px;font-weight:700;
+  min-width:15px;height:15px;border-radius:99px;display:grid;place-items:center;padding:0 3px}
+.colcam .n[hidden]{display:none}
 .colh.add{min-width:52px;width:52px;color:var(--blue);font-size:24px;font-weight:400;background:var(--sun);border:2px dashed #c6cdd9;box-shadow:none}
 tr.sec td.lab{padding-top:10px}
 /* wire chips: L brown, N blue, PE yellow/green with earth sign, R+ red, G- green */
@@ -487,12 +495,16 @@ $('#fDate').oninput=$('#fDate').onchange;
 /* ---- photos for Locatie and Notitie: shown at the bottom, named after their field ---- */
 const SRC={loc:'Locatie',note:'Notitie'};
 let camSrc='note';
+// MSI columns have their own camera: src 'col:<id>', named "<column name> image N" (follows renames)
+const srcOf=p=>p.src||'note';
 function photoList(r){const out=[];
-  Object.keys(SRC).forEach(k=>{let n=0;(r.photos||[]).forEach(p=>{if((p.src||'note')===k)out.push({p,name:SRC[k]+' '+(++n)});});});
+  Object.keys(SRC).forEach(k=>{let n=0;(r.photos||[]).forEach(p=>{if(srcOf(p)===k)out.push({p,name:SRC[k]+' '+(++n)});});});
+  (r.cols||[]).forEach(c=>{let n=0;(r.photos||[]).forEach(p=>{if(srcOf(p)==='col:'+c.id)out.push({p,name:c.name+' image '+(++n)});});});
   return out;}
+const photoCount=(r,src)=>(r.photos||[]).filter(p=>srcOf(p)===src).length;
 function camMenu(src){camSrc=src;
-  const n=photoList(curRep).filter(x=>(x.p.src||'note')===src).length;
-  modal(`<h3>Foto bij ${SRC[src].toLowerCase()}</h3><p class="sh">${plural(n,'foto')} bijgevoegd</p>
+  const n=photoCount(curRep,src),col=src.startsWith('col:')&&curRep.cols.find(c=>'col:'+c.id===src);
+  modal(`<h3>Foto bij ${col?esc(col.name):SRC[src].toLowerCase()}</h3><p class="sh">${plural(n,'foto')} bijgevoegd</p>
     <button class="opt" id="p1"><span class="ic">${ic('camera')}</span><span>Foto maken</span></button>
     <button class="opt" id="p2"><span class="ic">${ic('image')}</span><span>Kies uit fotobibliotheek</span></button>`);
   $('#p1').onclick=()=>{closeModal();$('#fileCam').click();};
@@ -522,8 +534,10 @@ function renderPhotos(){
       ()=>{curRep.photos=curRep.photos.filter(q=>q!==p);save();renderPhotos();toast(name+' verwijderd');});};
     b.appendChild(x);g.appendChild(b);});
   $('#photoSec').hidden=!list.length;
-  [['loc','#locN'],['note','#noteN']].forEach(([k,id])=>{const n=list.filter(x=>(x.p.src||'note')===k).length;
+  [['loc','#locN'],['note','#noteN']].forEach(([k,id])=>{const n=photoCount(curRep,k);
     const e=$(id);e.hidden=!n;e.textContent=n;});
+  document.querySelectorAll('#mt .colcam').forEach(b=>{const n=photoCount(curRep,'col:'+b.dataset.col),e=b.querySelector('.n');
+    e.hidden=!n;e.textContent=n;});
 }
 function viewPhoto(p){const it=photoList(curRep).find(x=>x.p===p);
   modal(`<h3>${esc(it.name)}</h3><p class="sh">${esc(nlDate(curRep.date))}</p><img class="bigph" src="${p.data}" alt="">
@@ -573,7 +587,12 @@ function renderTable(){
   head.innerHTML='<th class="lab"></th>';
   cols.forEach(({c,ref})=>{const th=document.createElement('th');const b=document.createElement('button');
     b.className='colh'+(ref?' ref':'');b.textContent=c.name;b.type='button';
-    b.onclick=ref?refMenu:()=>colMenu(c);th.appendChild(b);head.appendChild(th);});
+    b.onclick=ref?refMenu:()=>colMenu(c);th.appendChild(b);
+    if(!ref){b.classList.add('hascam');const k=document.createElement('button');k.type='button';k.className='colcam';
+      k.dataset.col=c.id;k.setAttribute('aria-label','Foto bij '+c.name);
+      const n=photoCount(r,'col:'+c.id);k.innerHTML=ic('camera',19)+`<span class="n"${n?'':' hidden'}>${n}</span>`;
+      k.onclick=e=>{e.preventDefault();e.stopPropagation();camMenu('col:'+c.id);};th.appendChild(k);}
+    head.appendChild(th);});
   const ta=document.createElement('th');ta.innerHTML='<button class="colh add" type="button" aria-label="MSI toevoegen">+</button>';
   ta.firstChild.onclick=addMsi;head.appendChild(ta);T.appendChild(head);
   ROWS.forEach(row=>{const tr=document.createElement('tr');
@@ -615,12 +634,13 @@ function colMenu(c){
       <button class="opt" id="c3" style="flex:1" ${i===0?'disabled':''}><span class="ic">${ic('left')}</span><span>Naar links</span></button>
       <button class="opt" id="c4" style="flex:1" ${i===curRep.cols.length-1?'disabled':''}><span>Naar rechts</span><span class="ic">${ic('right')}</span></button></div>
     <button class="opt danger" id="c5"><span class="ic">${ic('trash')}</span><span>${esc(c.name)} verwijderen</span></button>`);
-  $('#c1').onclick=()=>ask('Naam wijzigen','Naam van deze MSI','bv. MSI 4',c.name,nm=>{if(nm){c.name=nm;save();renderTable();}});
+  $('#c1').onclick=()=>ask('Naam wijzigen','Naam van deze MSI','bv. MSI 4',c.name,nm=>{if(nm){c.name=nm;save();renderTable();renderPhotos();}});
   $('#c2').onclick=()=>{c.v={...prev.v};c.u={...prev.u};save();renderTable();closeModal();toast('Waarden gekopieerd');};
-  const mv=d=>{curRep.cols.splice(i,1);curRep.cols.splice(i+d,0,c);save();renderTable();closeModal();};
+  const mv=d=>{curRep.cols.splice(i,1);curRep.cols.splice(i+d,0,c);save();renderTable();renderPhotos();closeModal();};
   $('#c3').onclick=()=>i>0&&mv(-1);$('#c4').onclick=()=>i<curRep.cols.length-1&&mv(1);
-  $('#c5').onclick=()=>confirmBox(c.name+' verwijderen','Alle metingen in deze kolom worden verwijderd.','Verwijderen',
-    ()=>{curRep.cols.splice(i,1);save();renderTable();});
+  const np=photoCount(curRep,'col:'+c.id);
+  $('#c5').onclick=()=>confirmBox(c.name+' verwijderen','Alle metingen in deze kolom worden verwijderd'+(np?' en '+(np===1?'1 foto':np+' foto\u2019s')+' van deze kolom':'')+'.','Verwijderen',
+    ()=>{curRep.cols.splice(i,1);curRep.photos=curRep.photos.filter(p=>srcOf(p)!=='col:'+c.id);save();renderTable();renderPhotos();});
 }
 
 /* quick "OL" chip above the keyboard */
