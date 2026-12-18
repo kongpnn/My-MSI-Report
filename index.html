@@ -104,6 +104,15 @@ table.mt .lab{position:sticky;left:-14px;z-index:2;background:var(--bg);padding:
 .colh.ref{background:transparent;box-shadow:none;color:var(--muted);cursor:default;border:1.5px dashed #c6cdd9}
 .colh.add{min-width:52px;width:52px;color:var(--blue);font-size:24px;font-weight:400;background:var(--sun);border:2px dashed #c6cdd9;box-shadow:none}
 tr.sec td.lab{padding-top:10px}
+/* wire chips: L brown, N blue, PE yellow/green with earth sign, R+ red, G- green */
+.wc{display:inline-flex;vertical-align:middle;align-items:center;gap:3px;padding:2px 7px;border-radius:7px;font-weight:800;font-size:12.5px;line-height:1.35;white-space:nowrap}
+.wc svg{flex:none}
+.wc.L{background:rgba(139,90,43,.2);color:#5a3a1a}
+.wc.N{background:rgba(47,118,246,.16);color:#1d4fa8}
+.wc.PE{background-color:rgba(236,200,20,.38);background-image:linear-gradient(135deg,rgba(40,160,80,.34) 25%,transparent 25%,transparent 50%,rgba(40,160,80,.34) 50%,rgba(40,160,80,.34) 75%,transparent 75%);background-size:10px 10px;color:#244414}
+.wc.Rp{background:rgba(220,50,60,.17);color:#a3222e}
+.wc.Gm{background:rgba(30,160,80,.18);color:#16693a}
+.wsl{color:#9aa3b0;margin:0 4px;font-weight:600}
 .secname{display:flex;align-items:center;gap:8px;font-size:14.5px;font-weight:800}
 .secname svg{flex:none}
 tr.sec td.line{padding-top:10px}
@@ -305,15 +314,20 @@ const OL='OL', R_UNITS=['Ω','kΩ','MΩ','GΩ'];
 const ROWS=[
   {sec:'Voeding',icon:'plug'},
   {k:'u', label:'Power', unit:'V',  fixed:true, ref:'235'},
-  {k:'fn',label:'F / N',    unit:'MΩ', ref:'350'},
-  {k:'fa',label:'F / A',    unit:'MΩ', ref:OL},
-  {k:'na',label:'N / A',    unit:'MΩ', ref:OL},
+  {k:'fn',label:'L / N',    unit:'MΩ', ref:'350'},
+  {k:'fa',label:'L / PE',    unit:'MΩ', ref:OL},
+  {k:'na',label:'N / PE',    unit:'MΩ', ref:OL},
   {sec:'Profibus',icon:'vga'},
   {k:'rg',label:'R+ / G-',  unit:'Ω',  ref:'220'},
-  {k:'ra',label:'R+ / A',   unit:'MΩ', ref:'1'},
-  {k:'ga',label:'G- / A',   unit:'MΩ', ref:'1'}
+  {k:'ra',label:'R+ / PE',   unit:'MΩ', ref:'1'},
+  {k:'ga',label:'G- / PE',   unit:'MΩ', ref:'1'}
 ];
 const FIELDS=ROWS.filter(r=>r.k);
+const EARTH='<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3v8M5 11h14M8 15.5h8M10.5 20h3"/></svg>';
+const WCLS={L:'L',N:'N',PE:'PE','R+':'Rp','G-':'Gm'};
+function labelHtml(row){
+  if(!row.label.includes(' / '))return esc(row.label);
+  return row.label.split(' / ').map(p=>WCLS[p]?`<span class="wc ${WCLS[p]}">${p==='PE'?EARTH:''}${esc(p)}</span>`:esc(p)).join('<span class="wsl">/</span>');}
 const secIcon=(r,sz)=>r.icon==='plug'?icPlug(sz):icVga(sz);
 function refCol(){const c={id:'ref',name:'Voorbeeld',v:{},u:{}};FIELDS.forEach(f=>{c.v[f.k]=f.ref;c.u[f.k]=f.unit;});return c;}
 function newCol(name){return {id:uid(),name,v:{},u:{}};}
@@ -542,7 +556,7 @@ function renderTable(){
     if(row.sec){tr.className='sec';
       tr.innerHTML=`<td class="lab"><span class="secname">${secIcon(row,22)}${esc(row.sec)}</span></td>`+
         cols.map(()=>'<td class="line"><div></div></td>').join('')+'<td></td>';}
-    else{tr.innerHTML=`<td class="lab">${esc(row.label)}</td>`;
+    else{tr.innerHTML=`<td class="lab">${labelHtml(row)}</td>`;
       cols.forEach(({c,ref})=>{const td=document.createElement('td');td.appendChild(cell(c,row,ref));tr.appendChild(td);});
       tr.appendChild(document.createElement('td'));}
     T.appendChild(tr);});
@@ -634,7 +648,7 @@ function measTable(cols){
   const head=`<tr><th></th>${cols.map(({c,ref})=>`<th class="${ref?'ref':''}">${esc(c.name)}</th>`).join('')}</tr>`;
   const body=ROWS.map(row=>row.sec
     ?`<tr class="sec"><td colspan="${cols.length+1}"><span>${secIcon(row,18).replace('#fff','#f4f6fa')}${esc(row.sec)}</span></td></tr>`
-    :`<tr><td>${esc(row.label)}</td>${cols.map(({c,ref})=>valHtml(c,row,ref)).join('')}</tr>`).join('');
+    :`<tr><td>${labelHtml(row)}</td>${cols.map(({c,ref})=>valHtml(c,row,ref)).join('')}</tr>`).join('');
   return `<div class="box"><table class="meas">${head}${body}</table></div>`;}
 function newPage(r,first,pageTitle){
   const el=document.createElement('div');el.className='a4';
