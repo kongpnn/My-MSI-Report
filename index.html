@@ -155,6 +155,16 @@ tr.sec td.line div{height:1.5px;background:#d6dce6;border-radius:2px}
 .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(18px);background:#10151c;color:#fff;
   padding:12px 18px;border-radius:14px;font-size:13px;font-weight:500;opacity:0;pointer-events:none;transition:.25s;z-index:100002;max-width:92vw;text-align:center}
 .toast.on{opacity:1;transform:translateX(-50%)}
+/* confirmation after the share sheet closes */
+.done{position:fixed;inset:0;z-index:100003;display:none;align-items:center;justify-content:center;pointer-events:none}
+.done.on{display:flex}
+.done .card{background:rgba(255,255,255,.97);border-radius:26px;padding:26px 30px 22px;min-width:220px;max-width:82vw;text-align:center;
+  box-shadow:0 20px 50px rgba(16,21,28,.25);animation:pop .22s ease}
+@keyframes pop{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
+.done .ring{width:64px;height:64px;border-radius:50%;margin:0 auto 12px;display:grid;place-items:center;color:#fff;background:var(--green)}
+.done.err .ring{background:#d2495c}
+.done .t{font-size:19px;font-weight:800}
+.done .s{font-size:13px;color:var(--muted);margin-top:4px;line-height:1.4;word-break:break-word}
 
 /* drag to reorder */
 .pcard,.rcard{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
@@ -249,6 +259,7 @@ tr.sec td.line div{height:1.5px;background:#d6dce6;border-radius:2px}
 <input type="file" id="fileCam" accept="image/*" capture="environment" style="display:none">
 <input type="file" id="fileLib" accept="image/*" multiple style="display:none">
 <div class="toast" id="toast"></div>
+<div class="done" id="done"><div class="card"><div class="ring" id="doneIc"></div><div class="t" id="doneT"></div><div class="s" id="doneS"></div></div></div>
 <div class="qbar" id="qbar"><span class="qlab" id="qlab"></span>
   <button type="button" class="qchip" id="qOL">OL</button></div>
 <div id="a4host"></div>
@@ -710,12 +721,24 @@ async function sendOut(which){
   const k=kit;
   if(!k||!k.ready){toast(k&&k.err?'Mislukt: '+k.err:'Nog bezig met voorbereiden \u2014 probeer zo opnieuw');return;}
   const files=[].concat(k[which]);closeModal();
+  const n=photoList(k.rep).length,fs=n===1?'1 foto':n+' foto\u2019s';
+  const what={prevImgs:'Rapport als foto',prevPdf:'Rapport als PDF',allImgs:'Rapport + '+fs,allPdf:'Alles als PDF'}[which];
   if(navigator.canShare&&navigator.canShare({files})){
-    try{await navigator.share({files,title:stem()});return;}catch(e){if(e&&e.name==='AbortError')return;}}
+    try{await navigator.share({files,title:stem()});
+      done(true,'Klaar',what+' \u00B7 '+(files.length>1?files.length+' bestanden':files[0].name));}
+    catch(e){if(e&&e.name==='AbortError')toast('Geannuleerd');
+      else done(false,'Niet gelukt',(e&&e.message)||'Onbekende fout \u2014 probeer opnieuw');}
+    return;}
   files.forEach((f,i)=>setTimeout(()=>{const u=URL.createObjectURL(f),a=document.createElement('a');a.download=f.name;a.href=u;
     document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),10000);},i*400));
-  toast('Delen niet beschikbaar \u2014 '+(files.length>1?files.length+' bestanden':'bestand')+' gedownload');
+  done(true,'Gedownload',what+' \u00B7 '+(files.length>1?files.length+' bestanden':files[0].name));
 }
+let dT;function done(ok,t,sub){const d=$('#done');d.classList.toggle('err',!ok);
+  $('#doneIc').innerHTML=ok?'<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
+    :'<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg>';
+  $('#doneT').textContent=t;$('#doneS').textContent=sub||'';
+  d.classList.remove('on');void d.offsetWidth;d.classList.add('on');if(navigator.vibrate)navigator.vibrate(ok?20:[30,60,30]);
+  clearTimeout(dT);dT=setTimeout(()=>d.classList.remove('on'),ok?2000:3500);}
 // edits after the files were made: make them again next time
 document.addEventListener('input',()=>{kit=null;},true);
 document.addEventListener('change',()=>{kit=null;},true);
