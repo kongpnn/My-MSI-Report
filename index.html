@@ -228,13 +228,9 @@ tr.sec td.line div{height:1.5px;background:#d6dce6;border-radius:2px}
   padding:9px 12px;text-align:left;color:#10151c;border-bottom:0}
 .a4 .meas tr.sec td span{display:inline-flex;align-items:center;gap:8px}
 .a4 .meas tr.sec td svg{width:18px;height:18px}
-.a4 .meas.dense{font-size:12.5px}
-.a4 .meas.dense th{padding:10px 4px 8px;font-size:11.5px}
-.a4 .meas.dense td{padding:6px 4px}
-.a4 .meas.dense td:first-child{padding-left:10px}
-.a4 .meas.dense tr.sec td{padding-top:7px;padding-bottom:7px}
-.a4 .meas.dense .u{font-size:10px;margin-left:2px}
-.a4 .meas.dense .olv{padding:1px 7px;font-size:11px}
+.a4 .meas.dense th{padding:9px 8px 7px}
+.a4 .meas.dense td{padding-top:5px;padding-bottom:5px}
+.a4 .meas.dense tr.sec td{padding-top:6px;padding-bottom:6px}
 .a4 .u{font-size:11px;color:#2f76f6;font-weight:700;margin-left:4px}
 .a4 .olv{display:inline-block;background:#eef1f6;color:#4a5563;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700}
 .a4 .photos{display:grid;grid-template-columns:1fr 1fr;gap:14px;flex:1;min-height:0}
@@ -676,12 +672,12 @@ function valHtml(col,f,isRef){const v=col.v[f.k];
   if(v==null||v==='')return `<td class="empty${isRef?' ref':''}">\u2014</td>`;
   if(v===OL)return `<td class="${isRef?'ref':''}"><span class="olv">OL</span></td>`;
   return `<td class="${isRef?'ref':''}">${esc(v)}<span class="u">${esc(f.fixed?f.unit:(col.u[f.k]||f.unit))}</span></td>`;}
-function measTable(cols){
+function measTable(cols,dense){
   const head=`<tr><th></th>${cols.map(({c,ref})=>`<th class="${ref?'ref':''}">${esc(c.name)}</th>`).join('')}</tr>`;
   const body=ROWS.map(row=>row.sec
     ?`<tr class="sec"><td colspan="${cols.length+1}"><span>${secIcon(row,18).replace('#fff','#f4f6fa')}${esc(row.sec)}</span></td></tr>`
     :`<tr><td>${labelHtml(row)}</td>${cols.map(({c,ref})=>valHtml(c,row,ref)).join('')}</tr>`).join('');
-  return `<div class="box"><table class="meas${cols.length>5?' dense':''}">${head}${body}</table></div>`;}
+  return `<div class="box"><table class="meas${dense?' dense':''}">${head}${body}</table></div>`;}
 function newPage(r,first,pageTitle){
   const el=document.createElement('div');el.className='a4';
   el.innerHTML=`<div class="hero"><div><div class="k">${esc(curFolder.name)} \u00B7 MSI Inspection</div>
@@ -705,9 +701,9 @@ function buildPages(){
       <tr><td>Notitie</td><td class="${r.notes?'v':'dim'}">${esc(r.notes||'\u2014')}</td></tr>
     </table></div>`);
   const cols=r.cols.map(c=>({c}));  // Voorbeeld stays in the app only, not in the report
-  const per=8;  // up to 8 MSI per table; extra tables stack on the same page while they fit
+  const per=5;  // 5 MSI per table; tables stack on the same page while they fit
   for(let i=0;i<cols.length;i+=per){
-    put(measTable(cols.slice(i,i+per)));}
+    put(measTable(cols.slice(i,i+per),cols.length>per));}
   const ph=photoList(r);
   for(let i=0;i<ph.length;i+=4){
     const p=newPage(r,false,'Foto\u2019s');p.dataset.photo='1';pages.push(p);
