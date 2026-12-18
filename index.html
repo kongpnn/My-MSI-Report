@@ -220,7 +220,7 @@ tr.sec td.line div{height:1.5px;background:#d6dce6;border-radius:2px}
 .a4 .meas th{font-size:12px;font-weight:800;padding:12px 8px 10px;text-align:right;border-bottom:2px solid #e3e8f0}
 .a4 .meas th:first-child{text-align:left;width:150px}
 .a4 .meas th.ref{color:#7b8794;font-weight:700}
-.a4 .meas td{padding:8px 8px;text-align:right;font-weight:600;font-variant-numeric:tabular-nums;border-bottom:1px solid #f0f2f6}
+.a4 .meas td{padding:8px 8px;text-align:right;font-weight:600;border-bottom:1px solid #f0f2f6}
 .a4 .meas td:first-child{text-align:left;font-weight:700;padding-left:12px}
 .a4 .meas td.ref{color:#8a94a3;font-weight:500}
 .a4 .meas td.empty{color:#c3ccd6;font-weight:400}
@@ -232,6 +232,9 @@ tr.sec td.line div{height:1.5px;background:#d6dce6;border-radius:2px}
 .a4 .meas.dense td{padding-top:5px;padding-bottom:5px}
 .a4 .meas.dense tr.sec td{padding-top:6px;padding-bottom:6px}
 .a4 .u{font-size:11px;color:#2f76f6;font-weight:700;margin-left:4px}
+.a4 .meas td .u{display:inline-block;width:20px;margin-left:5px;text-align:left}
+.a4 .meas td .nf{display:inline-block;text-align:left;font-weight:600}
+.a4 .meas td .ni{display:inline-block;text-align:right}
 .a4 .olv{display:inline-block;background:#eef1f6;color:#4a5563;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700}
 .a4 .photos{display:grid;grid-template-columns:1fr 1fr;gap:14px;flex:1;min-height:0}
 .a4 .photo{background:#fff;border-radius:18px;box-shadow:0 4px 14px rgba(16,21,28,.06);padding:10px;display:flex;flex-direction:column;min-height:0}
@@ -668,15 +671,20 @@ function ask(t,s,ph,val,cb){val=val||'';
   $('#ok').onclick=go;i.onkeydown=e=>{if(e.key==='Enter')go();};}
 
 /* ===================== A4 pages & PDF ===================== */
-function valHtml(col,f,isRef){const v=col.v[f.k];
-  if(v==null||v==='')return `<td class="empty${isRef?' ref':''}">\u2014</td>`;
-  if(v===OL)return `<td class="${isRef?'ref':''}"><span class="olv">OL</span></td>`;
-  return `<td class="${isRef?'ref':''}">${esc(v)}<span class="u">${esc(f.fixed?f.unit:(col.u[f.k]||f.unit))}</span></td>`;}
+/* numbers line up on the units digit: integer part right-aligned, fraction and unit in fixed-width slots */
+const splitNum=v=>{const m=String(v).match(/^(.*?\d)([.,]\d*)$/);return m?[m[1],m[2]]:[String(v),''];};
+function valHtml(col,f,isRef,fw){const v=col.v[f.k];
+  const slots=(i,fr,u)=>`<span class="ni">${i}</span><span class="nf" style="width:${fw}ch">${fr}</span><span class="u">${u}</span>`;
+  if(v==null||v==='')return `<td class="empty${isRef?' ref':''}">${slots('\u2014','','')}</td>`;
+  if(v===OL)return `<td class="${isRef?'ref':''}">${slots('<span class="olv">OL</span>','','')}</td>`;
+  const [i,fr]=splitNum(v);
+  return `<td class="${isRef?'ref':''}">${slots(esc(i),esc(fr),esc(f.fixed?f.unit:(col.u[f.k]||f.unit)))}</td>`;}
 function measTable(cols,dense){
+  let fw=0;ROWS.forEach(row=>{if(!row.sec)cols.forEach(({c})=>{const v=c.v[row.k];if(v&&v!==OL)fw=Math.max(fw,splitNum(v)[1].length);});});
   const head=`<tr><th></th>${cols.map(({c,ref})=>`<th class="${ref?'ref':''}">${esc(c.name)}</th>`).join('')}</tr>`;
   const body=ROWS.map(row=>row.sec
     ?`<tr class="sec"><td colspan="${cols.length+1}"><span>${secIcon(row,18).replace('#fff','#f4f6fa')}${esc(row.sec)}</span></td></tr>`
-    :`<tr><td>${labelHtml(row)}</td>${cols.map(({c,ref})=>valHtml(c,row,ref)).join('')}</tr>`).join('');
+    :`<tr><td>${labelHtml(row)}</td>${cols.map(({c,ref})=>valHtml(c,row,ref,fw)).join('')}</tr>`).join('');
   return `<div class="box"><table class="meas${dense?' dense':''}">${head}${body}</table></div>`;}
 function newPage(r,first,pageTitle){
   const el=document.createElement('div');el.className='a4';
