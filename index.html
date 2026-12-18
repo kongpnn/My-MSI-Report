@@ -80,10 +80,11 @@ button{font:inherit;color:inherit}
 .pillcam:active{box-shadow:var(--sh-in)}
 .pillcam .n{position:absolute;top:3px;right:2px;background:var(--blue);color:#fff;font-size:9.5px;font-weight:700;
   min-width:15px;height:15px;border-radius:99px;display:grid;place-items:center;padding:0 3px}
-.pstrip{display:flex;gap:9px;overflow-x:auto;padding:12px 8px 14px;margin:0 -8px;-webkit-overflow-scrolling:touch}
-.pstrip:empty{display:none}
-.pth{flex:0 0 84px;height:84px;border-radius:14px;overflow:hidden;box-shadow:var(--sh-out);border:0;padding:0;cursor:pointer;background:#fff}
-.pth img{width:100%;height:100%;object-fit:cover;display:block}
+.pillcam .n[hidden]{display:none}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:12px}
+.pth{border-radius:14px;overflow:hidden;box-shadow:var(--sh-out);border:0;padding:0;cursor:pointer;background:#fff;text-align:left}
+.pth img{width:100%;aspect-ratio:1/1;object-fit:cover;display:block}
+.pth .nm{display:block;font-size:11.5px;font-weight:600;padding:6px 9px;color:var(--ink)}
 
 /* ---- measurement table ---- */
 .sechead{display:flex;align-items:center;gap:10px;margin:24px 0 8px}
@@ -115,9 +116,10 @@ tr.sec td.line div{height:1.5px;background:#d6dce6;border-radius:2px}
 .cellv:focus-within{box-shadow:var(--sh-in),0 0 0 2px rgba(47,118,246,.55)}
 .cellv .u{flex:0 0 auto;font-size:11.5px;font-weight:700;color:var(--muted);min-width:22px}
 .cellv select{flex:0 0 auto;border:0;background:transparent;font:inherit;font-size:11.5px;font-weight:700;
-  color:var(--blue);padding:0;outline:0;-webkit-appearance:none;appearance:none;cursor:pointer;min-width:22px}
+  color:var(--blue);padding:0;outline:0;-webkit-appearance:none;appearance:none;cursor:pointer;width:26px;text-align:left}
 .cellv.ol input{color:var(--muted)}
-.cellv.ol select,.cellv.ol .u{visibility:hidden}
+.cellv.ol .u{visibility:hidden}
+.cellv.ol select{color:transparent}
 .cellv.ref{background:transparent;box-shadow:none;border:1.5px dashed #d0d6e0}
 .cellv.ref input{color:#7b8696}
 
@@ -201,7 +203,7 @@ tr.sec td.line div{height:1.5px;background:#d6dce6;border-radius:2px}
 .a4 .olv{display:inline-block;background:#eef1f6;color:#4a5563;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700}
 .a4 .photos{display:grid;grid-template-columns:1fr 1fr;gap:14px;flex:1;min-height:0}
 .a4 .photo{background:#fff;border-radius:18px;box-shadow:0 4px 14px rgba(16,21,28,.06);padding:10px;display:flex;flex-direction:column;min-height:0}
-.a4 .photo img{flex:1;min-height:0;width:100%;object-fit:contain;border-radius:10px;background:#f4f6fa}
+.a4 .photo .im{flex:1;min-height:0;width:100%;border-radius:10px;background-color:#f4f6fa;background-repeat:no-repeat;background-position:center;background-size:contain}
 .a4 .photo .cap{font-size:11px;color:#7b8794;font-weight:600;padding:8px 4px 2px}
 .a4 .ft{flex:none;margin-top:auto;display:flex;justify-content:space-between;padding:14px 30px 16px;font-size:10px;color:#9aa4b2}
 </style>
@@ -227,18 +229,19 @@ tr.sec td.line div{height:1.5px;background:#d6dce6;border-radius:2px}
   <div class="view" id="vRep">
     <div class="frow">
       <div class="field" style="flex:2"><div class="flab">Locatie</div>
-        <label class="pill"><input id="fLoc" placeholder="bv. A12 77,000 R WKS" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="next"></label></div>
+        <label class="pill"><input id="fLoc" placeholder="bv. A12 77,000 R WKS" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="next">
+          <button type="button" class="pillcam" id="locCam" aria-label="Foto bij locatie"></button></label></div>
       <div class="field dfield"><div class="flab">Datum</div>
         <label class="pill date"><span id="fDateTxt"></span><span class="cal" id="calIc"></span><input type="date" id="fDate" aria-label="Datum"></label></div>
     </div>
     <div class="field"><div class="flab">Notitie</div>
       <label class="pill"><input id="fNote" placeholder="typ een notitie" autocomplete="off" enterkeyhint="done">
-        <button type="button" class="pillcam" id="noteCam" aria-label="Foto maken"></button></label>
-      <div class="pstrip" id="pstrip"></div>
+        <button type="button" class="pillcam" id="noteCam" aria-label="Foto bij notitie"></button></label>
     </div>
 
-    <div class="sechead"><h2>Metingen</h2><button class="btn btn-blue" id="btnAddMsi">+ MSI</button></div>
+    <div class="sechead"><h2>Metingen</h2></div>
     <div class="tscroll"><table class="mt" id="mt"></table></div>
+    <div id="photoSec" hidden><div class="sechead"><h2>Foto’s</h2></div><div class="pgrid" id="pgrid"></div></div>
   </div>
 </div>
 
@@ -290,7 +293,7 @@ function icVga(sz){let pins='';
 const OL='OL', R_UNITS=['Ω','kΩ','MΩ','GΩ'];
 const ROWS=[
   {sec:'Voeding',icon:'plug'},
-  {k:'u', label:'Spanning', unit:'V',  fixed:true, ref:'235'},
+  {k:'u', label:'Power', unit:'V',  fixed:true, ref:'235'},
   {k:'fn',label:'F / N',    unit:'MΩ', ref:'350'},
   {k:'fa',label:'F / A',    unit:'MΩ', ref:OL},
   {k:'na',label:'N / A',    unit:'MΩ', ref:OL},
@@ -429,7 +432,8 @@ function goRep(r){curRep=r;rememberNav();
   renderPhotos();renderTable();show('vRep');
 }
 $('#calIc').innerHTML=ic('cal',18);
-$('#noteCam').innerHTML=ic('camera',22)+'<span class="n" id="camN" hidden></span>';
+$('#locCam').innerHTML=ic('camera',22)+'<span class="n" id="locN" hidden></span>';
+$('#noteCam').innerHTML=ic('camera',22)+'<span class="n" id="noteN" hidden></span>';
 function showDate(){$('#fDateTxt').textContent=nlDate(curRep.date)||'kies datum';}
 $('#fLoc').oninput=e=>{curRep.location=e.target.value;save();};
 $('#fLoc').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('#fNote').focus();}};
@@ -438,18 +442,25 @@ $('#fNote').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.target.blur()
 $('#fDate').onchange=e=>{curRep.date=e.target.value||today();e.target.value=curRep.date;showDate();save();};
 $('#fDate').oninput=$('#fDate').onchange;
 
-/* ---- photos for Notitie ---- */
-$('#noteCam').onclick=e=>{e.preventDefault();
-  modal(`<h3>Foto bij notitie</h3><p class="sh">${plural(curRep.photos.length,'foto')} bijgevoegd</p>
+/* ---- photos for Locatie and Notitie: shown at the bottom, named after their field ---- */
+const SRC={loc:'Locatie',note:'Notitie'};
+let camSrc='note';
+function photoList(r){const out=[];
+  Object.keys(SRC).forEach(k=>{let n=0;(r.photos||[]).forEach(p=>{if((p.src||'note')===k)out.push({p,name:SRC[k]+' '+(++n)});});});
+  return out;}
+function camMenu(src){camSrc=src;
+  const n=photoList(curRep).filter(x=>(x.p.src||'note')===src).length;
+  modal(`<h3>Foto bij ${SRC[src].toLowerCase()}</h3><p class="sh">${plural(n,'foto')} bijgevoegd</p>
     <button class="opt" id="p1"><span class="ic">${ic('camera')}</span><span>Foto maken</span></button>
     <button class="opt" id="p2"><span class="ic">${ic('image')}</span><span>Kies uit fotobibliotheek</span></button>`);
   $('#p1').onclick=()=>{closeModal();$('#fileCam').click();};
-  $('#p2').onclick=()=>{closeModal();$('#fileLib').click();};
-};
+  $('#p2').onclick=()=>{closeModal();$('#fileLib').click();};}
+$('#locCam').onclick=e=>{e.preventDefault();camMenu('loc');};
+$('#noteCam').onclick=e=>{e.preventDefault();camMenu('note');};
 async function addFiles(list){
   const files=[...list].filter(f=>f.type.startsWith('image/')||/\.(heic|jpe?g|png)$/i.test(f.name));
   if(!files.length)return;
-  for(const f of files){try{curRep.photos.push({id:uid(),data:await shrink(f,1600)});}catch(e){toast('Foto kon niet worden gelezen');}}
+  for(const f of files){try{curRep.photos.push({id:uid(),src:camSrc,data:await shrink(f,1600)});}catch(e){toast('Foto kon niet worden gelezen');}}
   save();renderPhotos();toast(files.length>1?files.length+' foto\u2019s toegevoegd':'Foto toegevoegd');
 }
 $('#fileCam').onchange=e=>{addFiles(e.target.files);e.target.value='';};
@@ -460,16 +471,18 @@ function shrink(file,max){return new Promise((res,rej)=>{const u=URL.createObjec
     URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.85));};
   im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('image'));};im.src=u;});}
 function renderPhotos(){
-  const s=$('#pstrip');s.innerHTML='';
-  curRep.photos.forEach((p,i)=>{const b=document.createElement('button');b.className='pth';b.type='button';
-    b.innerHTML=`<img src="${p.data}" alt="Foto ${i+1}">`;b.onclick=()=>viewPhoto(i);s.appendChild(b);});
-  const n=$('#camN');n.hidden=!curRep.photos.length;n.textContent=curRep.photos.length;
+  const list=photoList(curRep),g=$('#pgrid');g.innerHTML='';
+  list.forEach(({p,name})=>{const b=document.createElement('button');b.className='pth';b.type='button';
+    b.innerHTML=`<img src="${p.data}" alt=""><span class="nm">${esc(name)}</span>`;b.onclick=()=>viewPhoto(p);g.appendChild(b);});
+  $('#photoSec').hidden=!list.length;
+  [['loc','#locN'],['note','#noteN']].forEach(([k,id])=>{const n=list.filter(x=>(x.p.src||'note')===k).length;
+    const e=$(id);e.hidden=!n;e.textContent=n;});
 }
-function viewPhoto(i){const p=curRep.photos[i];
-  modal(`<h3>Foto ${i+1} van ${curRep.photos.length}</h3><p class="sh">Notitie</p><img class="bigph" src="${p.data}" alt="">
+function viewPhoto(p){const it=photoList(curRep).find(x=>x.p===p);
+  modal(`<h3>${esc(it.name)}</h3><p class="sh">${esc(nlDate(curRep.date))}</p><img class="bigph" src="${p.data}" alt="">
     <button class="opt danger" id="pd"><span class="ic">${ic('trash')}</span><span>Foto verwijderen</span></button>
     <button class="opt" id="pc"><span class="ic">${ic('undo')}</span><span>Sluiten</span></button>`);
-  $('#pd').onclick=()=>{curRep.photos.splice(i,1);save();renderPhotos();closeModal();toast('Foto verwijderd');};
+  $('#pd').onclick=()=>{curRep.photos=curRep.photos.filter(x=>x!==p);save();renderPhotos();closeModal();toast('Foto verwijderd');};
   $('#pc').onclick=closeModal;
 }
 
@@ -483,16 +496,25 @@ function cell(col,f,isRef){
   inp.autocomplete='off';inp.spellcheck=false;inp.setAttribute('autocorrect','off');inp.setAttribute('autocapitalize','characters');
   inp.setAttribute('aria-label',col.name+' '+f.label);
   inp.dataset.col=col.id;inp.dataset.k=f.k;
-  const sync=()=>w.classList.toggle('ol',col.v[f.k]===OL);
-  inp.oninput=()=>{col.v[f.k]=inp.value.trim().toUpperCase()===OL?OL:inp.value;if(col.v[f.k]===OL)inp.value=OL;sync();save();};
+  let sel=null;
+  const unitOf=()=>col.u[f.k]||f.unit;
+  const sync=()=>{w.classList.toggle('ol',col.v[f.k]===OL);if(sel)sel.value=col.v[f.k]===OL?OL:unitOf();};
+  inp.oninput=()=>{
+    // typing a number into a cell that says OL replaces the OL
+    if(col.v[f.k]===OL&&inp.value.toUpperCase()!==OL&&/[0-9.,]/.test(inp.value))inp.value=inp.value.replace(/[ol]/gi,'');
+    col.v[f.k]=inp.value.trim().toUpperCase()===OL?OL:inp.value;if(col.v[f.k]===OL)inp.value=OL;sync();save();};
   inp.onchange=()=>{let x=inp.value.trim();if(/^o\.?l\.?$/i.test(x))x=OL;col.v[f.k]=x;inp.value=x;sync();save();};
   inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();inp.onchange();nextCell(inp);}};
-  inp.onfocus=()=>showQuick(inp,col,f);inp.onblur=hideQuickSoon;
+  inp.onfocus=()=>{showQuick(inp,col,f);if(inp.value===OL)setTimeout(()=>inp.select(),0);};inp.onblur=hideQuickSoon;
   w.appendChild(inp);
   if(f.fixed){const u=document.createElement('span');u.className='u';u.textContent=f.unit;w.appendChild(u);}
-  else{const sel=document.createElement('select');sel.setAttribute('aria-label','Eenheid');
-    sel.innerHTML=R_UNITS.map(u=>`<option>${u}</option>`).join('');sel.value=col.u[f.k]||f.unit;
-    sel.onchange=()=>{col.u[f.k]=sel.value;save();};w.appendChild(sel);}
+  else{sel=document.createElement('select');sel.setAttribute('aria-label','Eenheid of OL');
+    sel.innerHTML=R_UNITS.map(u=>`<option>${u}</option>`).join('')+`<option value="${OL}">OL</option>`;
+    sel.onchange=()=>{
+      if(sel.value===OL){col.v[f.k]=OL;inp.value=OL;}
+      else{col.u[f.k]=sel.value;if(col.v[f.k]===OL){col.v[f.k]='';inp.value='';}}
+      sync();save();};
+    w.appendChild(sel);sync();}
   return w;
 }
 function renderTable(){
@@ -528,7 +550,6 @@ function addMsi(){const c=newCol(nextName());curRep.cols.push(c);save();renderTa
   const sc=$('.tscroll');sc.scrollTo({left:sc.scrollWidth,behavior:'smooth'});
   setTimeout(()=>{const i=document.querySelector(`#mt input[data-col="${c.id}"]`);if(i)i.focus({preventScroll:true});},60);
   toast(c.name+' toegevoegd');}
-$('#btnAddMsi').onclick=addMsi;
 function colMenu(c){
   const i=curRep.cols.indexOf(c),prev=curRep.cols[i-1]||curRep.ref;
   modal(`<h3>${esc(c.name)}</h3><p class="sh">Kolom ${i+1} van ${curRep.cols.length}</p>
@@ -554,8 +575,11 @@ function showQuick(inp,col,f){clearTimeout(qT);qInp={inp,col,f};
 function hideQuickSoon(){clearTimeout(qT);qT=setTimeout(()=>$('#qbar').classList.remove('on'),150);}
 function placeQuick(){const q=$('#qbar');if(!q.classList.contains('on'))return;const vv=window.visualViewport;
   q.style.top=vv?(vv.offsetTop+vv.height-q.offsetHeight)+'px':'auto';if(!vv)q.style.bottom='0';}
-$('#qOL').addEventListener('pointerdown',e=>e.preventDefault());
-$('#qOL').onclick=()=>{if(!qInp)return;const {inp}=qInp;inp.value=OL;inp.oninput();nextCell(inp);};
+/* act on touch-down: a click arrives only after the field has lost focus and the bar is gone */
+function applyOL(e){e.preventDefault();e.stopPropagation();if(!qInp)return;clearTimeout(qT);
+  const {inp,col,f}=qInp;inp.value=OL;inp.oninput();toast(col.name+' \u00B7 '+f.label+' = OL');nextCell(inp);}
+$('#qOL').addEventListener('touchstart',applyOL,{passive:false});
+$('#qOL').addEventListener('mousedown',applyOL);
 if(window.visualViewport){visualViewport.addEventListener('resize',()=>{placeQuick();fitKeyboard();});
   visualViewport.addEventListener('scroll',()=>{placeQuick();fitKeyboard();});}
 
@@ -563,16 +587,10 @@ if(window.visualViewport){visualViewport.addEventListener('resize',()=>{placeQui
 function reportMenu(r){
   modal(`<h3>${esc(r.name||r.location||'Report')}</h3><p class="sh">${esc(nlDate(r.date))} \u00B7 ${plural(r.cols.length,'MSI').replace('MSIs','MSI')}</p>
     <button class="opt" id="r1"><span class="ic">${ic('share')}</span><span>PDF delen</span></button>
-    <button class="opt" id="r2"><span class="ic">${ic('download')}</span><span>PDF opslaan</span></button>
     <button class="opt" id="r3"><span class="ic">${ic('pen')}</span><span>Bestandsnaam wijzigen</span></button>
-    <button class="opt" id="r4"><span class="ic">${ic('copy')}</span><span>Dupliceren<small>zelfde MSI-kolommen, lege metingen</small></span></button>
     <button class="opt danger" id="r5"><span class="ic">${ic('trash')}</span><span>Report verwijderen</span></button>`);
   $('#r1').onclick=()=>exportPdf('share');
-  $('#r2').onclick=()=>exportPdf('save');
   $('#r3').onclick=()=>ask('Bestandsnaam wijzigen','Nieuwe naam','',r.name||'',nm=>{if(nm){r.name=nm;save();$('#barTitle').textContent=nm;}});
-  $('#r4').onclick=()=>{const c={id:uid(),name:(r.name||'Report')+' (kopie)',location:r.location,date:today(),notes:'',photos:[],
-      ref:JSON.parse(JSON.stringify(r.ref)),cols:r.cols.map(x=>({id:uid(),name:x.name,v:{},u:{...x.u}})),thumb:''};
-    curFolder.reports.splice(curFolder.reports.indexOf(r)+1,0,c);save();closeModal();goRep(c);toast('Kopie gemaakt');};
   $('#r5').onclick=()=>confirmBox('Report verwijderen',`"${r.name||r.location||'Report'}" met alle metingen en foto\u2019s wordt verwijderd.`,'Verwijderen',
     ()=>{curFolder.reports=curFolder.reports.filter(x=>x.id!==r.id);save();goFiles(curFolder);toast('Report verwijderd');});
 }
@@ -627,16 +645,17 @@ function buildPages(){
   put(`<div class="box"><table class="info">
       <tr><td>Locatie</td><td class="${r.location?'v':'dim'}">${esc(r.location||'niet ingevuld')}</td></tr>
       <tr><td>Datum</td><td class="v">${esc(nlDate(r.date))}</td></tr>
-      <tr><td>Notitie</td><td class="${r.notes?'v':'dim'}">${esc(r.notes||'\u2014')}${r.photos.length?` <span class="u">(${plural(r.photos.length,'foto')})</span>`:''}</td></tr>
+      <tr><td>Notitie</td><td class="${r.notes?'v':'dim'}">${esc(r.notes||'\u2014')}</td></tr>
     </table></div>`);
   const cols=[{c:r.ref,ref:true},...r.cols.map(c=>({c}))];
   const per=5;
   for(let i=0;i<cols.length;i+=per){
     put(measTable(cols.slice(i,i+per)));}
-  for(let i=0;i<r.photos.length;i+=4){
-    const p=newPage(r,false,'Foto\u2019s notitie');pages.push(p);
-    p.querySelector('.body').innerHTML=`<div class="photos">${r.photos.slice(i,i+4).map((ph,j)=>
-      `<div class="photo"><img src="${ph.data}" alt=""><div class="cap">Foto ${i+j+1}${r.notes&&i+j===0?' \u00B7 '+esc(r.notes):''}</div></div>`).join('')}</div>`;}
+  const ph=photoList(r);
+  for(let i=0;i<ph.length;i+=4){
+    const p=newPage(r,false,'Foto\u2019s');pages.push(p);
+    p.querySelector('.body').innerHTML=`<div class="photos">${ph.slice(i,i+4).map(x=>
+      `<div class="photo"><div class="im" style="background-image:url('${x.p.data}')"></div><div class="cap">${esc(x.name)}</div></div>`).join('')}</div>`;}
   pages.forEach((p,i)=>p.querySelector('.pg').textContent=`Pagina ${i+1} van ${pages.length}`);
   return pages;}
 async function waitImgs(){await Promise.all([...document.querySelectorAll('#a4host img')].map(im=>im.complete?0:new Promise(r=>{im.onload=im.onerror=r;})));
