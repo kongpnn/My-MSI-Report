@@ -636,7 +636,9 @@ function nextCell(inp){
 }
 function nextName(){let n=0;curRep.cols.forEach(c=>{const m=/^MSI\s*(\d+)$/i.exec(c.name);if(m)n=Math.max(n,+m[1]);});
   return 'MSI '+Math.max(n+1,curRep.cols.length+1);}
-function addMsi(){const c=newCol(nextName());curRep.cols.push(c);save();renderTable();
+function addMsi(){const sug=nextName();
+  ask('Nieuwe MSI','Naam van deze MSI \u00B7 typ verder of pas aan',sug,sug,nm=>createMsi(nm||sug),{btn:'Toevoegen',atEnd:true});}
+function createMsi(name){const c=newCol(name);curRep.cols.push(c);save();renderTable();
   const sc=$('.tscroll');sc.scrollTo({left:sc.scrollWidth,behavior:'smooth'});
   setTimeout(()=>{const i=document.querySelector(`#mt input[data-col="${c.id}"]`);if(i)i.focus({preventScroll:true});},60);
   toast(c.name+' toegevoegd');}
@@ -651,7 +653,8 @@ function colMenu(c){
   const commit=()=>{const nm=ni.value.trim();if(!nm){ni.value=c.name;return;}
     if(nm!==c.name){c.name=nm;save();renderTable();renderPhotos();
       const d=$('#c5 span:last-child');if(d)d.textContent=nm+' verwijderen';toast('Naam gewijzigd');}};
-  ni.onchange=commit;ni.onblur=commit;ni.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ni.blur();}};
+  ni.onchange=commit;ni.onblur=commit;
+  ni.onfocus=()=>setTimeout(()=>{const n=ni.value.length;ni.setSelectionRange(n,n);},0);ni.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ni.blur();}};
   $('#c0').onclick=()=>camMenu('col:'+c.id);
   const np=photoCount(curRep,'col:'+c.id);
   $('#c5').onclick=()=>confirmBox(c.name+' verwijderen','Alle metingen in deze kolom worden verwijderd'+(np?' en '+(np===1?'1 foto':np+' foto\u2019s')+' van deze kolom':'')+'.','Verwijderen',
@@ -697,11 +700,13 @@ function confirmBox(title,msg,yes,onYes){
     <button class="opt danger" id="cy"><span class="ic">${ic('trash')}</span><span>${esc(yes)}</span></button>
     <button class="opt" id="cn"><span class="ic">${ic('undo')}</span><span>Annuleren</span></button>`);
   $('#cy').onclick=()=>{closeModal();onYes();};$('#cn').onclick=closeModal;}
-function ask(t,s,ph,val,cb){val=val||'';
+// opt.btn: button label; opt.atEnd: put the cursor after the suggested text so typing continues it
+function ask(t,s,ph,val,cb,opt){val=val||'';opt=opt||{};
   modal(`<h3>${esc(t)}</h3><p class="sh">${esc(s)}</p>
   <div class="inrow"><input id="iv" placeholder="${esc(ph||'')}" value="${esc(val)}" autocomplete="off" enterkeyhint="done"></div>
-  <button class="opt prim" id="ok">Opslaan</button>`);
-  const i=$('#iv');i.focus();setTimeout(()=>{i.focus();i.select();},80);
+  <button class="opt prim" id="ok">${esc(opt.btn||'Opslaan')}</button>`);
+  const i=$('#iv'),place=()=>{i.focus();if(opt.atEnd){const n=i.value.length;i.setSelectionRange(n,n);}else i.select();};
+  place();setTimeout(place,80);
   const go=()=>{const v=i.value.trim();closeModal();cb(v);};
   $('#ok').onclick=go;i.onkeydown=e=>{if(e.key==='Enter')go();};}
 
