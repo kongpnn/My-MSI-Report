@@ -171,6 +171,10 @@ tr.sec td.line div{height:1.5px;background:#d6dce6;border-radius:2px}
   padding:20px 18px calc(20px + env(safe-area-inset-bottom,0px));max-height:93vh;overflow:auto;animation:up .2s ease}
 @keyframes up{from{transform:translateY(24px);opacity:.3}to{transform:none;opacity:1}}
 .msheet h3{margin:0 0 3px;font-size:19px;font-weight:700}
+.nmedit{display:flex;align-items:center;gap:8px;margin:0 0 3px;padding:2px 10px;margin-left:-10px;border-radius:11px;border:1.5px dashed transparent}
+.nmedit:focus-within{border-color:#c6cdd9;background:var(--bg)}
+.nmedit input{flex:1;min-width:0;border:0;background:transparent;outline:0;font:inherit;font-size:19px;font-weight:700;color:var(--ink);padding:4px 0}
+.nmedit .ic{color:var(--muted);display:grid;place-items:center}
 .msheet .sh{margin:0 0 15px;font-size:13px;color:var(--muted)}
 .opt{width:100%;text-align:left;border:0;background:var(--sun);box-shadow:var(--sh-out);border-radius:16px;
   padding:15px 17px;margin-bottom:10px;cursor:pointer;display:flex;align-items:center;gap:13px;font-weight:600;font-size:15px}
@@ -638,14 +642,19 @@ function addMsi(){const c=newCol(nextName());curRep.cols.push(c);save();renderTa
   toast(c.name+' toegevoegd');}
 function colMenu(c){
   const i=curRep.cols.indexOf(c),nf=photoCount(curRep,'col:'+c.id);
-  modal(`<h3>${esc(c.name)}</h3><p class="sh">Kolom ${i+1} van ${curRep.cols.length}</p>
+  modal(`<label class="nmedit"><input id="cName" value="${esc(c.name)}" autocomplete="off" enterkeyhint="done" aria-label="Naam van deze MSI"><span class="ic">${ic('pen',18)}</span></label>
+    <p class="sh">Kolom ${i+1} van ${curRep.cols.length} \u00B7 tik op de naam om te wijzigen</p>
     <button class="opt" id="c0"><span class="ic">${ic('camera')}</span><span>Foto toevoegen<small>${nf?(nf===1?'1 foto':nf+' foto\u2019s')+' bijgevoegd':'nog geen foto\u2019s'}</small></span></button>
-    <button class="opt" id="c1"><span class="ic">${ic('pen')}</span><span>Naam wijzigen</span></button>
     <div style="display:flex;gap:10px">
       <button class="opt" id="c3" style="flex:1" ${i===0?'disabled':''}><span class="ic">${ic('left')}</span><span>Naar links</span></button>
       <button class="opt" id="c4" style="flex:1" ${i===curRep.cols.length-1?'disabled':''}><span>Naar rechts</span><span class="ic">${ic('right')}</span></button></div>
     <button class="opt danger" id="c5"><span class="ic">${ic('trash')}</span><span>${esc(c.name)} verwijderen</span></button>`);
-  $('#c1').onclick=()=>ask('Naam wijzigen','Naam van deze MSI','bv. MSI 4',c.name,nm=>{if(nm){c.name=nm;save();renderTable();renderPhotos();}});
+  // tap the name to rename; saved on Enter, on leaving the field or when the menu closes
+  const ni=$('#cName');
+  const commit=()=>{const nm=ni.value.trim();if(!nm){ni.value=c.name;return;}
+    if(nm!==c.name){c.name=nm;save();renderTable();renderPhotos();
+      const d=$('#c5 span:last-child');if(d)d.textContent=nm+' verwijderen';toast('Naam gewijzigd');}};
+  ni.onchange=commit;ni.onblur=commit;ni.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ni.blur();}};
   $('#c0').onclick=()=>camMenu('col:'+c.id);
   const mv=d=>{curRep.cols.splice(i,1);curRep.cols.splice(i+d,0,c);save();renderTable();renderPhotos();closeModal();};
   $('#c3').onclick=()=>i>0&&mv(-1);$('#c4').onclick=()=>i<curRep.cols.length-1&&mv(1);
@@ -686,7 +695,7 @@ function reportMenu(r){
 function fitKeyboard(){const vv=window.visualViewport,ov=$('#ov');if(!vv||!ov.classList.contains('on'))return;
   const kb=Math.max(0,Math.round(window.innerHeight-vv.height-vv.offsetTop));ov.style.bottom=kb+'px';ov.classList.toggle('kb',kb>90);}
 function modal(h){$('#msheet').innerHTML=h;$('#ov').classList.add('on');setTimeout(fitKeyboard,60);}
-function closeModal(){$('#ov').classList.remove('on','kb');$('#ov').style.bottom='0px';}
+function closeModal(){const ae=document.activeElement;if(ae&&$('#msheet').contains(ae))ae.blur();$('#ov').classList.remove('on','kb');$('#ov').style.bottom='0px';}
 $('#ov').onclick=e=>{if(e.target.id==='ov')closeModal();};
 function confirmBox(title,msg,yes,onYes){
   modal(`<h3>${esc(title)}</h3><p class="sh">${esc(msg)}</p>
