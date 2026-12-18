@@ -284,15 +284,10 @@ html[data-theme="gray"]{--bg:#4b4f54;--card:#585d62;--ink:#fff;--muted:#dde0e4;-
 html[data-theme="cream"]{--bg:#f4ecdc;--card:#fffaf0;--ink:#3a2614;--muted:#7a5e43;--line:#e4d4b8;--sun:#efe3cc;--blue:#8b5a2b;
   --sh-out:6px 6px 14px rgba(170,140,100,.38),-6px -6px 14px rgba(255,252,244,.95);
   --sh-in:inset 3px 3px 7px rgba(170,140,100,.4),inset -3px -3px 7px rgba(255,252,244,.95);--pop:#fffaf0}
-html[data-theme="navy"]{--bg:#13233f;--card:#1b2f52;--ink:#fff;--muted:#c1cce0;--line:#2c4370;--sun:#182b4b;--blue:#ff8a1f;
+html[data-theme="navy"]{--bg:#13233f;--card:#1b2f52;--ink:#fff;--muted:#c1cce0;--line:#2c4370;--sun:#182b4b;--blue:#f3dfb8;
   --sh-out:6px 6px 14px rgba(0,0,0,.42),-6px -6px 14px rgba(255,255,255,.04);
   --sh-in:inset 3px 3px 7px rgba(0,0,0,.45),inset -3px -3px 7px rgba(255,255,255,.05);--pop:#1b2f52}
-html[data-theme="navy"] .back,html[data-theme="navy"] .more,html[data-theme="navy"] .bgear,html[data-theme="navy"] .title-ic{color:#ff8a1f}
-html[data-theme="blueyellow"]{--bg:#1b4c9e;--card:#2257b0;--ink:#fff;--muted:#d3e0f7;--line:#3a6bc0;--sun:#1e52a7;--blue:#ffd43b;
-  --sh-out:6px 6px 14px rgba(5,20,60,.45),-6px -6px 14px rgba(255,255,255,.06);
-  --sh-in:inset 3px 3px 7px rgba(5,20,60,.45),inset -3px -3px 7px rgba(255,255,255,.07);--pop:#2257b0}
-html[data-theme="blueyellow"] .back,html[data-theme="blueyellow"] .more,html[data-theme="blueyellow"] .bgear,html[data-theme="blueyellow"] .title-ic{color:#ffd43b}
-html[data-theme="blueyellow"] .btn-blue,html[data-theme="blueyellow"] .opt.prim{background:linear-gradient(180deg,#ffe066,#ffd43b);color:#0c2850;box-shadow:0 6px 16px rgba(255,212,59,.28)}
+html[data-theme="navy"] .back,html[data-theme="navy"] .more,html[data-theme="navy"] .bgear,html[data-theme="navy"] .title-ic{color:#f3dfb8}
 /* clearer text: labels a bit bigger and heavier */
 .flab{font-size:13px;font-weight:700}
 .sechead h2{font-size:21px;font-weight:800}
@@ -303,23 +298,27 @@ table.mt .lab{font-size:15px;font-weight:800;color:var(--ink)}
 .colh{font-size:14px;font-weight:800}
 .cellv{font-size:16px}
 .cellv .u{font-size:12.5px}
-html[data-theme="navy"] .btn-blue,html[data-theme="navy"] .opt.prim{background:linear-gradient(180deg,#ffa04a,#ff8a1f);box-shadow:0 6px 16px rgba(255,138,31,.3)}
+html[data-theme="navy"] .btn-blue,html[data-theme="navy"] .opt.prim{color:#13233f;background:linear-gradient(180deg,#f8ead0,#f3dfb8);box-shadow:0 6px 16px rgba(243,223,184,.3)}
 html[data-theme="cream"] .btn-blue,html[data-theme="cream"] .opt.prim{background:linear-gradient(180deg,#a5703c,#8b5a2b);box-shadow:0 6px 16px rgba(139,90,43,.3)}
-html[data-theme="dark"] .cellv input::placeholder,html[data-theme="gray"] .cellv input::placeholder,html[data-theme="navy"] .cellv input::placeholder,html[data-theme="blueyellow"] .cellv input::placeholder{color:rgba(255,255,255,.62)}
+html[data-theme="dark"] .cellv input::placeholder,html[data-theme="gray"] .cellv input::placeholder,html[data-theme="navy"] .cellv input::placeholder{color:rgba(255,255,255,.62)}
 @media (prefers-color-scheme: dark){html[data-theme="auto"] .cellv input::placeholder{color:rgba(255,255,255,.62)}}
+/* input boxes on the dark themes: lighter fill and a clear white edge, so it is obvious where to type */
+html[data-theme="dark"] :is(.pill,.cellv:not(.ref),.inrow input),html[data-theme="gray"] :is(.pill,.cellv:not(.ref),.inrow input),html[data-theme="navy"] :is(.pill,.cellv:not(.ref),.inrow input){background:rgba(255,255,255,.13);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.42),inset 2px 2px 5px rgba(0,0,0,.18)}
+@media (prefers-color-scheme: dark){html[data-theme="auto"] :is(.pill,.cellv:not(.ref),.inrow input){background:rgba(255,255,255,.13);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.42),inset 2px 2px 5px rgba(0,0,0,.18)}}
+html[data-theme="navy"] .pfilt button.on,html[data-theme="navy"] .pillcam .n{color:#13233f}
 html[data-theme] .msheet,html[data-theme] .sheet,html[data-theme] .modal,html[data-theme] .dlg{background:var(--card);color:var(--ink)}
 html[data-theme] .pth{background:var(--card)}
 html[data-theme] input,html[data-theme] select,html[data-theme] textarea{color:var(--ink)}
 
 /* coloured wire labels on a dark or gray theme: solid colours (as on the light theme)
    with a white edge that fades out into the page background, so they stay readable */
-html[data-theme="dark"] .wc,html[data-theme="gray"] .wc,html[data-theme="navy"] .wc,html[data-theme="blueyellow"] .wc{box-shadow:0 0 0 1.5px rgba(255,255,255,.9),0 0 9px 2px rgba(255,255,255,.28)}
-html[data-theme="dark"] .wc.L,html[data-theme="gray"] .wc.L,html[data-theme="navy"] .wc,html[data-theme="blueyellow"] .wc.L{background-color:#e8ded5}
-html[data-theme="dark"] .wc.N,html[data-theme="gray"] .wc.N,html[data-theme="navy"] .wc,html[data-theme="blueyellow"] .wc.N{background-color:#deeafe}
-html[data-theme="dark"] .wc.Rp,html[data-theme="gray"] .wc.Rp,html[data-theme="navy"] .wc,html[data-theme="blueyellow"] .wc.Rp{background-color:#f9dcde}
-html[data-theme="dark"] .wc.Gm,html[data-theme="gray"] .wc.Gm,html[data-theme="navy"] .wc,html[data-theme="blueyellow"] .wc.Gm{background-color:#d6eee0}
-html[data-theme="dark"] .wc.Pw,html[data-theme="gray"] .wc.Pw,html[data-theme="navy"] .wc,html[data-theme="blueyellow"] .wc.Pw{background-color:#fcedbd}
-html[data-theme="dark"] .wc.PE,html[data-theme="gray"] .wc.PE,html[data-theme="navy"] .wc,html[data-theme="blueyellow"] .wc.PE{background-color:#faeca5}
+html[data-theme="dark"] .wc,html[data-theme="gray"] .wc,html[data-theme="navy"] .wc{box-shadow:0 0 0 1.5px rgba(255,255,255,.9),0 0 9px 2px rgba(255,255,255,.28)}
+html[data-theme="dark"] .wc.L,html[data-theme="gray"] .wc.L,html[data-theme="navy"] .wc.L{background-color:#e8ded5}
+html[data-theme="dark"] .wc.N,html[data-theme="gray"] .wc.N,html[data-theme="navy"] .wc.N{background-color:#deeafe}
+html[data-theme="dark"] .wc.Rp,html[data-theme="gray"] .wc.Rp,html[data-theme="navy"] .wc.Rp{background-color:#f9dcde}
+html[data-theme="dark"] .wc.Gm,html[data-theme="gray"] .wc.Gm,html[data-theme="navy"] .wc.Gm{background-color:#d6eee0}
+html[data-theme="dark"] .wc.Pw,html[data-theme="gray"] .wc.Pw,html[data-theme="navy"] .wc.Pw{background-color:#fcedbd}
+html[data-theme="dark"] .wc.PE,html[data-theme="gray"] .wc.PE,html[data-theme="navy"] .wc.PE{background-color:#faeca5}
 @media (prefers-color-scheme: dark){
 html[data-theme="auto"] .wc{box-shadow:0 0 0 1.5px rgba(255,255,255,.9),0 0 9px 2px rgba(255,255,255,.28)}
 html[data-theme="auto"] .wc.L{background-color:#e8ded5}
@@ -952,8 +951,7 @@ load().then(()=>{
   <button type="button" role="menuitemradio" data-theme="dark"><span class="sw" style="background:#1c1e20"></span>Donker</button>
   <button type="button" role="menuitemradio" data-theme="gray"><span class="sw" style="background:#4b4f54"></span>Grijs</button>
   <button type="button" role="menuitemradio" data-theme="cream"><span class="sw" style="background:linear-gradient(135deg,#f4ecdc 50%,#8b5a2b 50%)"></span>Bruin &amp; crème</button>
-  <button type="button" role="menuitemradio" data-theme="navy"><span class="sw" style="background:linear-gradient(135deg,#13233f 50%,#ff8a1f 50%)"></span>Oranje &amp; navy</button>
-  <button type="button" role="menuitemradio" data-theme="blueyellow"><span class="sw" style="background:linear-gradient(135deg,#1b4c9e 50%,#ffd43b 50%)"></span>Blauw &amp; geel</button>
+  <button type="button" role="menuitemradio" data-theme="navy"><span class="sw" style="background:linear-gradient(135deg,#13233f 50%,#f3dfb8 50%)"></span>Crème &amp; navy</button>
 </div>
 <script>
 (function () {
