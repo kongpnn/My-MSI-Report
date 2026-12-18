@@ -586,10 +586,10 @@ if(window.visualViewport){visualViewport.addEventListener('resize',()=>{placeQui
 /* ---- report menu ---- */
 function reportMenu(r){
   modal(`<h3>${esc(r.name||r.location||'Report')}</h3><p class="sh">${esc(nlDate(r.date))} \u00B7 ${plural(r.cols.length,'MSI').replace('MSIs','MSI')}</p>
-    <button class="opt" id="r1"><span class="ic">${ic('share')}</span><span>PDF delen</span></button>
+    <button class="opt" id="r1"><span class="ic">${ic('share')}</span><span>Delen</span></button>
     <button class="opt" id="r3"><span class="ic">${ic('pen')}</span><span>Bestandsnaam wijzigen</span></button>
     <button class="opt danger" id="r5"><span class="ic">${ic('trash')}</span><span>Report verwijderen</span></button>`);
-  $('#r1').onclick=()=>exportPdf('share');
+  $('#r1').onclick=()=>shareMenu(r);
   $('#r3').onclick=()=>ask('Bestandsnaam wijzigen','Nieuwe naam','',r.name||'',nm=>{if(nm){r.name=nm;save();$('#barTitle').textContent=nm;}});
   $('#r5').onclick=()=>confirmBox('Report verwijderen',`"${r.name||r.location||'Report'}" met alle metingen en foto\u2019s wordt verwijderd.`,'Verwijderen',
     ()=>{curFolder.reports=curFolder.reports.filter(x=>x.id!==r.id);save();goFiles(curFolder);toast('Report verwijderd');});
@@ -653,38 +653,72 @@ function buildPages(){
     put(measTable(cols.slice(i,i+per)));}
   const ph=photoList(r);
   for(let i=0;i<ph.length;i+=4){
-    const p=newPage(r,false,'Foto\u2019s');pages.push(p);
+    const p=newPage(r,false,'Foto\u2019s');p.dataset.photo='1';pages.push(p);
     p.querySelector('.body').innerHTML=`<div class="photos">${ph.slice(i,i+4).map(x=>
       `<div class="photo"><div class="im" style="background-image:url('${x.p.data}')"></div><div class="cap">${esc(x.name)}</div></div>`).join('')}</div>`;}
-  pages.forEach((p,i)=>p.querySelector('.pg').textContent=`Pagina ${i+1} van ${pages.length}`);
+  const rep=pages.filter(p=>!p.dataset.photo),phs=pages.filter(p=>p.dataset.photo);
+  rep.forEach((p,i)=>p.querySelector('.pg').textContent=`Pagina ${i+1} van ${rep.length}`);
+  phs.forEach((p,i)=>p.querySelector('.pg').textContent=`Foto\u2019s ${i+1} van ${phs.length}`);
   return pages;}
 async function waitImgs(){await Promise.all([...document.querySelectorAll('#a4host img')].map(im=>im.complete?0:new Promise(r=>{im.onload=im.onerror=r;})));
   if(document.fonts&&document.fonts.ready)await document.fonts.ready;}
 async function render(scale,onlyFirst){
   const pages=buildPages();await waitImgs();const out=[];
-  for(const p of (onlyFirst?pages.slice(0,1):pages))out.push(await html2canvas(p,{scale,backgroundColor:'#ffffff',logging:false,useCORS:true}));
+  for(const p of (onlyFirst?pages.slice(0,1):pages)){const c=await html2canvas(p,{scale,backgroundColor:'#ffffff',logging:false,useCORS:true});
+    c.isPhoto=!!p.dataset.photo;out.push(c);}
   $('#a4host').innerHTML='';return out;}
 async function saveThumb(){if(!curRep||!window.html2canvas)return;
   try{const [c]=await render(0.45,true);curRep.thumb=c.toDataURL('image/jpeg',.72);save();}catch(e){}}
 function stem(){return ((curRep.name||curRep.location||'MSI').replace(/[^A-Za-z0-9,._-]+/g,'_')+'_'+nlDate(curRep.date)).replace(/_+/g,'_');}
-async function exportPdf(mode){
-  if(!window.html2canvas||!window.jspdf){toast('PDF-bibliotheek nog niet geladen \u2014 controleer de internetverbinding');return;}
-  modal(`<h3>PDF maken\u2026</h3><p class="sh">Even geduld</p>`);
-  try{
-    const canv=await render(2);
-    const {jsPDF}=window.jspdf,pdf=new jsPDF({unit:'mm',format:'a4'});
-    canv.forEach((c,i)=>{if(i)pdf.addPage();pdf.addImage(c.toDataURL('image/jpeg',.92),'JPEG',0,0,210,297);});
-    const file=new File([pdf.output('blob')],stem()+'.pdf',{type:'application/pdf'});
-    const thumb=document.createElement('canvas');thumb.width=canv[0].width*0.225;thumb.height=canv[0].height*0.225;
-    thumb.getContext('2d').drawImage(canv[0],0,0,thumb.width,thumb.height);curRep.thumb=thumb.toDataURL('image/jpeg',.72);save();
-    closeModal();
-    if(mode==='share'&&navigator.canShare&&navigator.canShare({files:[file]})){
-      try{await navigator.share({files:[file],title:stem()});return;}catch(e){if(e&&e.name==='AbortError')return;}}
-    const u=URL.createObjectURL(file),a=document.createElement('a');a.download=file.name;a.href=u;document.body.appendChild(a);a.click();a.remove();
-    setTimeout(()=>URL.revokeObjectURL(u),10000);
-    toast(mode==='share'?'Delen niet beschikbaar \u2014 PDF gedownload':'PDF opgeslagen');
-  }catch(e){closeModal();toast('PDF mislukt: '+e.message);}
+/* ---- sharing: files are made as soon as the Delen menu opens, because iOS only opens the
+   share sheet straight from a tap, not after a long wait ---- */
+let kit=null;
+function dataToFile(url,name,type){const b=atob(url.split(',')[1]),u=new Uint8Array(b.length);
+  for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new File([u],name,{type});}
+function makePdf(canv,name){const {jsPDF}=window.jspdf,pdf=new jsPDF({unit:'mm',format:'a4'});
+  canv.forEach((c,i)=>{if(i)pdf.addPage();pdf.addImage(c.toDataURL('image/jpeg',.92),'JPEG',0,0,210,297);});
+  return new File([pdf.output('blob')],name,{type:'application/pdf'});}
+function prepareShare(){
+  const k={ready:false,rep:curRep};kit=k;
+  (async()=>{try{
+    if(!window.html2canvas||!window.jspdf)throw new Error('PDF-bibliotheek niet geladen, controleer de internetverbinding');
+    const canv=await render(2),repC=canv.filter(c=>!c.isPhoto),st=stem();
+    k.prevImgs=repC.map((c,i)=>dataToFile(c.toDataURL('image/png'),st+(repC.length>1?'_'+(i+1):'')+'.png','image/png'));
+    k.prevPdf=makePdf(repC,st+'.pdf');
+    k.allPdf=canv.length>repC.length?makePdf(canv,st+'_alles.pdf'):k.prevPdf;
+    k.allImgs=k.prevImgs.concat(photoList(k.rep).map(x=>dataToFile(x.p.data,x.name+'.jpg','image/jpeg')));
+    const t=document.createElement('canvas');t.width=repC[0].width*0.225;t.height=repC[0].height*0.225;
+    t.getContext('2d').drawImage(repC[0],0,0,t.width,t.height);k.rep.thumb=t.toDataURL('image/jpeg',.72);save();
+    k.ready=true;
+  }catch(e){k.err=e.message;}
+  const el=document.getElementById('shStatus');if(el&&kit===k)el.textContent=k.err?'Mislukt: '+k.err:'klaar';})();
 }
+function shareMenu(r){
+  if(!kit||kit.rep!==r||!kit.ready)prepareShare();
+  const n=photoList(r).length,fs=n===1?'1 foto':n+' foto\u2019s';
+  modal(`<h3>Delen</h3><p class="sh" id="shStatus">${kit.ready?'klaar':'voorbereiden\u2026'}</p>
+    <button class="opt" id="s1"><span class="ic">${ic('image')}</span><span>Delen als foto<small>preview van het rapport</small></span></button>
+    <button class="opt" id="s2"><span class="ic">${ic('doc')}</span><span>Delen als PDF<small>preview van het rapport</small></span></button>
+    <button class="opt" id="s3"><span class="ic">${ic('image')}</span><span>Delen alles als foto\u2019s<small>rapport + ${fs}</small></span></button>
+    <button class="opt" id="s4"><span class="ic">${ic('doc')}</span><span>Delen alles als PDF<small>rapport + ${fs}</small></span></button>
+    <button class="opt" id="s0"><span class="ic">${ic('undo')}</span><span>Terug</span></button>`);
+  $('#s1').onclick=()=>sendOut('prevImgs');$('#s2').onclick=()=>sendOut('prevPdf');
+  $('#s3').onclick=()=>sendOut('allImgs');$('#s4').onclick=()=>sendOut('allPdf');
+  $('#s0').onclick=()=>reportMenu(r);
+}
+async function sendOut(which){
+  const k=kit;
+  if(!k||!k.ready){toast(k&&k.err?'Mislukt: '+k.err:'Nog bezig met voorbereiden \u2014 probeer zo opnieuw');return;}
+  const files=[].concat(k[which]);closeModal();
+  if(navigator.canShare&&navigator.canShare({files})){
+    try{await navigator.share({files,title:stem()});return;}catch(e){if(e&&e.name==='AbortError')return;}}
+  files.forEach((f,i)=>setTimeout(()=>{const u=URL.createObjectURL(f),a=document.createElement('a');a.download=f.name;a.href=u;
+    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),10000);},i*400));
+  toast('Delen niet beschikbaar \u2014 '+(files.length>1?files.length+' bestanden':'bestand')+' gedownload');
+}
+// edits after the files were made: make them again next time
+document.addEventListener('input',()=>{kit=null;},true);
+document.addEventListener('change',()=>{kit=null;},true);
 
 /* ===================== start ===================== */
 load().then(()=>{
