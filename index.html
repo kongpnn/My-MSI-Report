@@ -82,6 +82,17 @@ button{font:inherit;color:inherit}
   min-width:15px;height:15px;border-radius:99px;display:grid;place-items:center;padding:0 3px}
 .pillcam .n[hidden]{display:none}
 .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:12px}
+.pfilt{display:flex;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -14px 14px;padding:4px 14px 8px;scrollbar-width:none}
+.pfilt::-webkit-scrollbar{display:none}
+.pfilt[hidden]{display:none}
+.pfilt button{flex:none;border:0;border-radius:999px;padding:8px 13px;background:var(--card);box-shadow:var(--sh-out);
+  font:inherit;font-size:13px;font-weight:700;color:var(--ink);cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:6px}
+.pfilt button .c{font-size:11px;font-weight:700;color:var(--muted);background:rgba(16,21,28,.07);border-radius:99px;padding:1px 7px}
+.pfilt button.on{background:var(--blue);color:#fff;box-shadow:0 6px 14px rgba(47,118,246,.3)}
+.pfilt button.on .c{color:#fff;background:rgba(255,255,255,.25)}
+.pgh{grid-column:1/-1;font-size:13px;font-weight:800;color:var(--muted);margin:6px 2px -4px;display:flex;align-items:center;gap:8px}
+.pgh:first-child{margin-top:0}
+.pgh::after{content:'';flex:1;height:2px;border-radius:2px;background:#dde2ea}
 .pth{border-radius:14px;overflow:hidden;box-shadow:var(--sh-out);border:0;padding:0;cursor:pointer;background:#fff;text-align:left}
 .pth img{width:100%;aspect-ratio:1/1;object-fit:cover;display:block}
 .pth .nm{display:block;font-size:11.5px;font-weight:600;padding:6px 9px;color:var(--ink)}
@@ -284,7 +295,7 @@ tr.sec td.line div{height:1.5px;background:#d6dce6;border-radius:2px}
 
     <div class="sechead"><h2>Metingen</h2><button type="button" class="refbtn" id="refShow" hidden></button></div>
     <div class="tscroll"><table class="mt" id="mt"></table></div>
-    <div id="photoSec" hidden><div class="sechead"><h2>Foto’s</h2></div><div class="pgrid" id="pgrid"></div></div>
+    <div id="photoSec" hidden><div class="sechead"><h2>Foto’s</h2></div><div class="pfilt" id="pfilt"></div><div class="pgrid" id="pgrid"></div></div>
   </div>
 </div>
 
@@ -473,7 +484,7 @@ function sortable(grid,sel,arr,redraw){
 }
 
 /* ===================== report ===================== */
-function goRep(r){curRep=r;rememberNav();
+function goRep(r){curRep=r;photoFilter='all';rememberNav();
   $('#btnBack').style.display='';$('#barTitle').textContent=r.name||r.location||'Report';$('#barSub').textContent=curFolder.name;
   $('#barAction').style.display='';$('#barAction').onclick=()=>reportMenu(r);
   $('#fLoc').value=r.location||'';
@@ -494,12 +505,12 @@ $('#fDate').oninput=$('#fDate').onchange;
 
 /* ---- photos for Locatie and Notitie: shown at the bottom, named after their field ---- */
 const SRC={loc:'Locatie',note:'Notitie'};
-let camSrc='note';
+let camSrc='note',photoFilter='all';
 // MSI columns have their own camera: src 'col:<id>', named "<column name> image N" (follows renames)
 const srcOf=p=>p.src||'note';
 function photoList(r){const out=[];
-  Object.keys(SRC).forEach(k=>{let n=0;(r.photos||[]).forEach(p=>{if(srcOf(p)===k)out.push({p,name:SRC[k]+' '+(++n)});});});
-  (r.cols||[]).forEach(c=>{let n=0;(r.photos||[]).forEach(p=>{if(srcOf(p)==='col:'+c.id)out.push({p,name:c.name+' image '+(++n)});});});
+  Object.keys(SRC).forEach(k=>{let n=0;(r.photos||[]).forEach(p=>{if(srcOf(p)===k)out.push({p,key:k,grp:SRC[k],name:SRC[k]+' '+(++n)});});});
+  (r.cols||[]).forEach(c=>{const k='col:'+c.id;let n=0;(r.photos||[]).forEach(p=>{if(srcOf(p)===k)out.push({p,key:k,grp:c.name,name:c.name+' image '+(++n)});});});
   return out;}
 const photoCount=(r,src)=>(r.photos||[]).filter(p=>srcOf(p)===src).length;
 function camMenu(src){camSrc=src;
@@ -526,7 +537,19 @@ function shrink(file,max){return new Promise((res,rej)=>{const u=URL.createObjec
   im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('image'));};im.src=u;});}
 function renderPhotos(){
   const list=photoList(curRep),g=$('#pgrid');g.innerHTML='';
-  list.forEach(({p,name})=>{const b=document.createElement('button');b.className='pth';b.type='button';
+  // filter chips: Alle + one per field that has photos; the choice stays until that field has no photos left
+  const groups=[];list.forEach(x=>{let gr=groups.find(y=>y.key===x.key);if(!gr)groups.push(gr={key:x.key,grp:x.grp,n:0});gr.n++;});
+  if(photoFilter!=='all'&&!groups.some(y=>y.key===photoFilter))photoFilter='all';
+  const F=$('#pfilt');F.innerHTML='';
+  [{key:'all',grp:'Alle',n:list.length},...groups].forEach(y=>{const c=document.createElement('button');c.type='button';
+    c.className=y.key===photoFilter?'on':'';c.innerHTML=`${esc(y.grp)}<span class="c">${y.n}</span>`;
+    c.onclick=()=>{photoFilter=y.key;renderPhotos();};F.appendChild(c);});
+  F.hidden=groups.length<2;
+  let last=null;
+  list.filter(x=>photoFilter==='all'||x.key===photoFilter).forEach(({p,name,key,grp})=>{
+    if(photoFilter==='all'&&groups.length>1&&key!==last){const h=document.createElement('div');h.className='pgh';h.textContent=grp;g.appendChild(h);}
+    last=key;
+    const b=document.createElement('button');b.className='pth';b.type='button';
     b.innerHTML=`<img src="${p.data}" alt=""><span class="nm">${esc(name)}</span>`;b.onclick=()=>viewPhoto(p);
     const x=document.createElement('span');x.className='x';x.setAttribute('role','button');x.setAttribute('aria-label',name+' verwijderen');
     x.innerHTML='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg>';
