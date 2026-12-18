@@ -121,6 +121,9 @@ table.mt .lab{position:sticky;left:-14px;z-index:2;background:var(--bg);padding:
 table.mt th{position:relative}
 .colh.colin{display:block;cursor:text;text-align:center;font:inherit;font-weight:700;font-size:16px;color:var(--ink);
   outline:0;box-shadow:var(--sh-in),0 0 0 2px rgba(47,118,246,.5)}
+.nomsi{margin:-4px 2px 10px;font-size:13px;color:var(--muted)}
+.nomsi b{color:var(--blue)}
+.nomsi[hidden]{display:none}
 .colh.add{min-width:52px;width:52px;color:var(--blue);font-size:24px;font-weight:400;background:var(--sun);border:2px dashed #c6cdd9;box-shadow:none}
 tr.sec td.lab{padding-top:10px}
 /* wire chips: L brown, N blue, PE yellow/green with earth sign, R+ red, G- green */
@@ -293,6 +296,7 @@ tr.sec td.line div{height:1.5px;background:#d6dce6;border-radius:2px}
     </div>
 
     <div class="sechead"><h2>Metingen</h2><button type="button" class="refbtn" id="refShow" hidden></button></div>
+    <p class="nomsi" id="noMsi" hidden>Tik op <b>+</b> om een MSI toe te voegen</p>
     <div class="tscroll"><table class="mt" id="mt"></table></div>
     <div id="photoSec" hidden><div class="sechead"><h2>Foto’s</h2></div><div class="pfilt" id="pfilt"></div><div class="pgrid" id="pgrid"></div></div>
   </div>
@@ -430,7 +434,7 @@ function goFiles(f){curFolder=f;curRep=null;rememberNav();
   const a=document.createElement('button');a.className='addcard';a.innerHTML='<span>+</span>';a.setAttribute('aria-label','Nieuw report');
   a.onclick=()=>ask('Nieuw report','Naam van het bestand (wordt ook de locatie)','bv. A12 77,000 R WKS','',nm=>{
     if(nm==null)return;
-    const r={id:uid(),name:nm,location:nm,date:today(),notes:'',photos:[],ref:refCol(),cols:[newCol('MSI 1')],thumb:''};
+    const r={id:uid(),name:nm,location:nm,date:today(),notes:'',photos:[],ref:refCol(),cols:[],thumb:''};  // MSI columns are added with + so they get the right name
     f.reports.push(r);save();goRep(r);});
   g.appendChild(a);
   $('#fileHint').textContent=n>1?'Houd een report ingedrukt om te verslepen':'';
@@ -603,7 +607,7 @@ function renderTable(){
   const r=curRep,T=$('#mt');T.innerHTML='';
   // Voorbeeld can be hidden; the choice is kept for every report
   const cols=[...(state.hideRef?[]:[{c:r.ref,ref:true}]),...r.cols.map(c=>({c}))];
-  const rs=$('#refShow');rs.hidden=!state.hideRef;
+  const rs=$('#refShow');rs.hidden=!state.hideRef;$('#noMsi').hidden=r.cols.length>0;
   const head=document.createElement('tr');
   head.innerHTML='<th class="lab"></th>';
   cols.forEach(({c,ref})=>{const th=document.createElement('th');
@@ -764,6 +768,7 @@ function buildPages(){
   const per=5;  // 5 MSI per table; tables stack on the same page while they fit
   for(let i=0;i<cols.length;i+=per){
     put(measTable(cols.slice(i,i+per),cols.length>per));}
+  if(!cols.length)put(`<div class="box"><table class="info"><tr><td>Metingen</td><td class="dim">nog geen MSI</td></tr></table></div>`);
   const ph=photoList(r);
   for(let i=0;i<ph.length;i+=4){
     const p=newPage(r,false,'Foto\u2019s');p.dataset.photo='1';pages.push(p);
