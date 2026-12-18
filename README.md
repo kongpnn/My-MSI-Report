@@ -1,11 +1,5 @@
-# My-MSI-Inspection
+# MSI Inspection (moved)
 
-**MSI Inspection**: matrixborden controleren en rapporteren (BamBoe tool).
+MSI Inspection now lives in **My-Inspections**: https://kongpnn.github.io/My-Inspections/msi/
 
-Eén pagina (`index.html`), werkt op de telefoon, gegevens blijven in de browser (IndexedDB).
-
-- Folders: toevoegen met **+**, ingedrukt houden om te verslepen, ••• om te hernoemen of verwijderen
-- Reports per folder: toevoegen met **+**, hernoemen, dupliceren, verwijderen, verslepen
-- Report: Locatie, Datum (automatisch vandaag), Notitie met camera voor foto's
-- Metingen per MSI-kolom (+ MSI): Voeding (Spanning, F/N, F/A, N/A) en Profibus (R+/G-, R+/A, G-/A), snelknop **OL**
-- Export als PDF (A4), inclusief foto's
+This page only sends old links and saved shortcuts there. Saved reports are kept: they are stored in the browser on kongpnn.github.io, not in this repository.
