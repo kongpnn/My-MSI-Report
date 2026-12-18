@@ -101,7 +101,7 @@ table.mt .lab{position:sticky;left:-14px;z-index:2;background:var(--bg);padding:
 .colh{width:100%;min-width:112px;height:38px;border:0;border-radius:11px;background:var(--card);box-shadow:var(--sh-out);
   font-weight:700;font-size:13px;cursor:pointer;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .colh:active{box-shadow:var(--sh-in)}
-.colh.ref{background:transparent;box-shadow:none;color:var(--muted);cursor:default;border:1.5px dashed #c6cdd9}
+.colh.ref{background:transparent;box-shadow:none;color:var(--muted);cursor:pointer;border:1.5px dashed #c6cdd9}
 .colh.add{min-width:52px;width:52px;color:var(--blue);font-size:24px;font-weight:400;background:var(--sun);border:2px dashed #c6cdd9;box-shadow:none}
 tr.sec td.lab{padding-top:10px}
 /* wire chips: L brown, N blue, PE yellow/green with earth sign, R+ red, G- green */
@@ -112,6 +112,11 @@ tr.sec td.lab{padding-top:10px}
 .wc.PE{background-color:rgba(236,200,20,.38);background-image:linear-gradient(135deg,rgba(40,160,80,.34) 25%,transparent 25%,transparent 50%,rgba(40,160,80,.34) 50%,rgba(40,160,80,.34) 75%,transparent 75%);background-size:10px 10px;color:#244414}
 .wc.Rp{background:rgba(220,50,60,.17);color:#a3222e}
 .wc.Gm{background:rgba(30,160,80,.18);color:#16693a}
+.wc.Pw{background:rgba(245,190,20,.28);color:#8a5a00;padding:3px 5px;margin-left:6px}
+.refbtn{border:0;border-radius:999px;background:var(--sun);box-shadow:var(--sh-out);padding:8px 13px;font-weight:600;font-size:13px;
+  color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.refbtn:active{box-shadow:var(--sh-in)}
+.refbtn[hidden]{display:none}
 .wsl{color:#9aa3b0;margin:0 4px;font-weight:600}
 .secname{display:flex;align-items:center;gap:8px;font-size:14.5px;font-weight:800}
 .secname svg{flex:none}
@@ -258,7 +263,7 @@ tr.sec td.line div{height:1.5px;background:#d6dce6;border-radius:2px}
         <button type="button" class="pillcam" id="noteCam" aria-label="Foto bij notitie"></button></label>
     </div>
 
-    <div class="sechead"><h2>Metingen</h2></div>
+    <div class="sechead"><h2>Metingen</h2><button type="button" class="refbtn" id="refShow" hidden></button></div>
     <div class="tscroll"><table class="mt" id="mt"></table></div>
     <div id="photoSec" hidden><div class="sechead"><h2>Foto’s</h2></div><div class="pgrid" id="pgrid"></div></div>
   </div>
@@ -325,7 +330,9 @@ const ROWS=[
 const FIELDS=ROWS.filter(r=>r.k);
 const EARTH='<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3v8M5 11h14M8 15.5h8M10.5 20h3"/></svg>';
 const WCLS={L:'L',N:'N',PE:'PE','R+':'Rp','G-':'Gm'};
+const BOLT='<svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M13.6 2 4.5 13.6h6.1L9.4 22l9.1-11.8h-6.1z"/></svg>';
 function labelHtml(row){
+  if(row.k==='u')return `${esc(row.label)}<span class="wc Pw">${BOLT}</span>`;
   if(!row.label.includes(' / '))return esc(row.label);
   return row.label.split(' / ').map(p=>WCLS[p]?`<span class="wc ${WCLS[p]}">${p==='PE'?EARTH:''}${esc(p)}</span>`:esc(p)).join('<span class="wsl">/</span>');}
 const secIcon=(r,sz)=>r.icon==='plug'?icPlug(sz):icVga(sz);
@@ -544,12 +551,14 @@ function cell(col,f,isRef){
 }
 function renderTable(){
   const r=curRep,T=$('#mt');T.innerHTML='';
-  const cols=[{c:r.ref,ref:true},...r.cols.map(c=>({c}))];
+  // Voorbeeld can be hidden; the choice is kept for every report
+  const cols=[...(state.hideRef?[]:[{c:r.ref,ref:true}]),...r.cols.map(c=>({c}))];
+  const rs=$('#refShow');rs.hidden=!state.hideRef;
   const head=document.createElement('tr');
   head.innerHTML='<th class="lab"></th>';
   cols.forEach(({c,ref})=>{const th=document.createElement('th');const b=document.createElement('button');
     b.className='colh'+(ref?' ref':'');b.textContent=c.name;b.type='button';
-    if(!ref)b.onclick=()=>colMenu(c);th.appendChild(b);head.appendChild(th);});
+    b.onclick=ref?refMenu:()=>colMenu(c);th.appendChild(b);head.appendChild(th);});
   const ta=document.createElement('th');ta.innerHTML='<button class="colh add" type="button" aria-label="MSI toevoegen">+</button>';
   ta.firstChild.onclick=addMsi;head.appendChild(ta);T.appendChild(head);
   ROWS.forEach(row=>{const tr=document.createElement('tr');
@@ -561,6 +570,13 @@ function renderTable(){
       tr.appendChild(document.createElement('td'));}
     T.appendChild(tr);});
 }
+const EYE='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+$('#refShow').innerHTML=EYE+'Voorbeeld';
+$('#refShow').onclick=()=>{state.hideRef=false;save();renderTable();toast('Voorbeeld zichtbaar');};
+function refMenu(){
+  modal(`<h3>Voorbeeld</h3><p class="sh">Referentiewaarden, alleen in de app (niet in het rapport)</p>
+    <button class="opt" id="h1"><span class="ic">${EYE}</span><span>Voorbeeld verbergen<small>terughalen met de knop naast Metingen</small></span></button>`);
+  $('#h1').onclick=()=>{state.hideRef=true;save();closeModal();renderTable();toast('Voorbeeld verborgen');};}
 function nextCell(inp){
   const all=[...document.querySelectorAll(`#mt input[data-col="${inp.dataset.col}"]`)];
   const i=all.indexOf(inp);
