@@ -118,14 +118,7 @@ table.mt .lab{position:sticky;left:-14px;z-index:2;background:var(--bg);padding:
   font-weight:700;font-size:13px;cursor:pointer;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .colh:active{box-shadow:var(--sh-in)}
 .colh.ref{background:transparent;box-shadow:none;color:var(--muted);cursor:pointer;border:1.5px dashed #c6cdd9}
-.colh.hascam{padding-right:40px}
 table.mt th{position:relative}
-.colcam{position:absolute;top:2px;right:2px;width:34px;height:34px;border:0;border-radius:9px;background:transparent;
-  color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0}
-.colcam:active{box-shadow:var(--sh-in)}
-.colcam .n{position:absolute;top:1px;right:0;background:var(--blue);color:#fff;font-size:9.5px;font-weight:700;
-  min-width:15px;height:15px;border-radius:99px;display:grid;place-items:center;padding:0 3px}
-.colcam .n[hidden]{display:none}
 .colh.add{min-width:52px;width:52px;color:var(--blue);font-size:24px;font-weight:400;background:var(--sun);border:2px dashed #c6cdd9;box-shadow:none}
 tr.sec td.lab{padding-top:10px}
 /* wire chips: L brown, N blue, PE yellow/green with earth sign, R+ red, G- green */
@@ -559,8 +552,7 @@ function renderPhotos(){
   $('#photoSec').hidden=!list.length;
   [['loc','#locN'],['note','#noteN']].forEach(([k,id])=>{const n=photoCount(curRep,k);
     const e=$(id);e.hidden=!n;e.textContent=n;});
-  document.querySelectorAll('#mt .colcam').forEach(b=>{const n=photoCount(curRep,'col:'+b.dataset.col),e=b.querySelector('.n');
-    e.hidden=!n;e.textContent=n;});
+
 }
 function viewPhoto(p){const it=photoList(curRep).find(x=>x.p===p);
   modal(`<h3>${esc(it.name)}</h3><p class="sh">${esc(nlDate(curRep.date))}</p><img class="bigph" src="${p.data}" alt="">
@@ -611,10 +603,6 @@ function renderTable(){
   cols.forEach(({c,ref})=>{const th=document.createElement('th');const b=document.createElement('button');
     b.className='colh'+(ref?' ref':'');b.textContent=c.name;b.type='button';
     b.onclick=ref?refMenu:()=>colMenu(c);th.appendChild(b);
-    if(!ref){b.classList.add('hascam');const k=document.createElement('button');k.type='button';k.className='colcam';
-      k.dataset.col=c.id;k.setAttribute('aria-label','Foto bij '+c.name);
-      const n=photoCount(r,'col:'+c.id);k.innerHTML=ic('camera',19)+`<span class="n"${n?'':' hidden'}>${n}</span>`;
-      k.onclick=e=>{e.preventDefault();e.stopPropagation();camMenu('col:'+c.id);};th.appendChild(k);}
     head.appendChild(th);});
   const ta=document.createElement('th');ta.innerHTML='<button class="colh add" type="button" aria-label="MSI toevoegen">+</button>';
   ta.firstChild.onclick=addMsi;head.appendChild(ta);T.appendChild(head);
@@ -649,16 +637,16 @@ function addMsi(){const c=newCol(nextName());curRep.cols.push(c);save();renderTa
   setTimeout(()=>{const i=document.querySelector(`#mt input[data-col="${c.id}"]`);if(i)i.focus({preventScroll:true});},60);
   toast(c.name+' toegevoegd');}
 function colMenu(c){
-  const i=curRep.cols.indexOf(c),prev=curRep.cols[i-1]||curRep.ref;
+  const i=curRep.cols.indexOf(c),nf=photoCount(curRep,'col:'+c.id);
   modal(`<h3>${esc(c.name)}</h3><p class="sh">Kolom ${i+1} van ${curRep.cols.length}</p>
+    <button class="opt" id="c0"><span class="ic">${ic('camera')}</span><span>Foto toevoegen<small>${nf?(nf===1?'1 foto':nf+' foto\u2019s')+' bijgevoegd':'nog geen foto\u2019s'}</small></span></button>
     <button class="opt" id="c1"><span class="ic">${ic('pen')}</span><span>Naam wijzigen</span></button>
-    <button class="opt" id="c2"><span class="ic">${ic('copy')}</span><span>Waarden kopi\u00EBren van ${esc(prev.name)}</span></button>
     <div style="display:flex;gap:10px">
       <button class="opt" id="c3" style="flex:1" ${i===0?'disabled':''}><span class="ic">${ic('left')}</span><span>Naar links</span></button>
       <button class="opt" id="c4" style="flex:1" ${i===curRep.cols.length-1?'disabled':''}><span>Naar rechts</span><span class="ic">${ic('right')}</span></button></div>
     <button class="opt danger" id="c5"><span class="ic">${ic('trash')}</span><span>${esc(c.name)} verwijderen</span></button>`);
   $('#c1').onclick=()=>ask('Naam wijzigen','Naam van deze MSI','bv. MSI 4',c.name,nm=>{if(nm){c.name=nm;save();renderTable();renderPhotos();}});
-  $('#c2').onclick=()=>{c.v={...prev.v};c.u={...prev.u};save();renderTable();closeModal();toast('Waarden gekopieerd');};
+  $('#c0').onclick=()=>camMenu('col:'+c.id);
   const mv=d=>{curRep.cols.splice(i,1);curRep.cols.splice(i+d,0,c);save();renderTable();renderPhotos();closeModal();};
   $('#c3').onclick=()=>i>0&&mv(-1);$('#c4').onclick=()=>i<curRep.cols.length-1&&mv(1);
   const np=photoCount(curRep,'col:'+c.id);
