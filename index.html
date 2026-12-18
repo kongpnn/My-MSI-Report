@@ -119,6 +119,8 @@ table.mt .lab{position:sticky;left:-14px;z-index:2;background:var(--bg);padding:
 .colh:active{box-shadow:var(--sh-in)}
 .colh.ref{background:transparent;box-shadow:none;color:var(--muted);cursor:pointer;border:1.5px dashed #c6cdd9}
 table.mt th{position:relative}
+.colh.colin{display:block;cursor:text;text-align:center;font:inherit;font-weight:700;font-size:16px;color:var(--ink);
+  outline:0;box-shadow:var(--sh-in),0 0 0 2px rgba(47,118,246,.5)}
 .colh.add{min-width:52px;width:52px;color:var(--blue);font-size:24px;font-weight:400;background:var(--sun);border:2px dashed #c6cdd9;box-shadow:none}
 tr.sec td.lab{padding-top:10px}
 /* wire chips: L brown, N blue, PE yellow/green with earth sign, R+ red, G- green */
@@ -481,7 +483,7 @@ function sortable(grid,sel,arr,redraw){
 }
 
 /* ===================== report ===================== */
-function goRep(r){curRep=r;photoFilter='all';rememberNav();
+function goRep(r){curRep=r;photoFilter='all';editColId=null;rememberNav();
   $('#btnBack').style.display='';$('#barTitle').textContent=r.name||r.location||'Report';$('#barSub').textContent=curFolder.name;
   $('#barAction').style.display='';$('#barAction').onclick=()=>reportMenu(r);
   $('#fLoc').value=r.location||'';
@@ -604,7 +606,9 @@ function renderTable(){
   const rs=$('#refShow');rs.hidden=!state.hideRef;
   const head=document.createElement('tr');
   head.innerHTML='<th class="lab"></th>';
-  cols.forEach(({c,ref})=>{const th=document.createElement('th');const b=document.createElement('button');
+  cols.forEach(({c,ref})=>{const th=document.createElement('th');
+    if(!ref&&c.id===editColId){th.appendChild(headEditor(c));head.appendChild(th);return;}
+    const b=document.createElement('button');
     b.className='colh'+(ref?' ref':'');b.textContent=c.name;b.type='button';
     b.onclick=ref?refMenu:()=>colMenu(c);th.appendChild(b);
     head.appendChild(th);});
@@ -636,12 +640,20 @@ function nextCell(inp){
 }
 function nextName(){let n=0;curRep.cols.forEach(c=>{const m=/^MSI\s*(\d+)$/i.exec(c.name);if(m)n=Math.max(n,+m[1]);});
   return 'MSI '+Math.max(n+1,curRep.cols.length+1);}
-function addMsi(){const sug=nextName();
-  ask('Nieuwe MSI','Naam van deze MSI \u00B7 typ verder of pas aan',sug,sug,nm=>createMsi(nm||sug),{btn:'Toevoegen',atEnd:true});}
-function createMsi(name){const c=newCol(name);curRep.cols.push(c);save();renderTable();
-  const sc=$('.tscroll');sc.scrollTo({left:sc.scrollWidth,behavior:'smooth'});
-  setTimeout(()=>{const i=document.querySelector(`#mt input[data-col="${c.id}"]`);if(i)i.focus({preventScroll:true});},60);
-  toast(c.name+' toegevoegd');}
+// + adds the column at once; its header is a text field with the suggested name, cursor at the end
+let editColId=null;
+function addMsi(){const c=newCol(nextName());curRep.cols.push(c);save();editColId=c.id;renderTable();
+  const inp=$('#mt input.colin');
+  if(inp){inp.focus({preventScroll:true});const n=inp.value.length;inp.setSelectionRange(n,n);}
+  const sc=$('.tscroll');sc.scrollTo({left:sc.scrollWidth,behavior:'smooth'});}
+function headEditor(c){const inp=document.createElement('input');inp.className='colh colin';inp.value=c.name;
+  inp.autocomplete='off';inp.setAttribute('enterkeyhint','next');inp.setAttribute('aria-label','Naam van deze MSI');
+  let done=false;const sug=c.name;
+  const commit=next=>{if(done)return;done=true;c.name=inp.value.trim()||sug;editColId=null;save();renderTable();renderPhotos();
+    if(next){const i=document.querySelector(`#mt input[data-col="${c.id}"]`);if(i)i.focus({preventScroll:true});}};
+  inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();commit(true);}};
+  inp.onblur=()=>commit(false);
+  return inp;}
 function colMenu(c){
   const i=curRep.cols.indexOf(c),nf=photoCount(curRep,'col:'+c.id);
   modal(`<label class="nmedit"><input id="cName" value="${esc(c.name)}" autocomplete="off" enterkeyhint="done" aria-label="Naam van deze MSI"><span class="ic">${ic('pen',18)}</span></label>
