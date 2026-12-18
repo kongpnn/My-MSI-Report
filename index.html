@@ -228,6 +228,13 @@ tr.sec td.line div{height:1.5px;background:#d6dce6;border-radius:2px}
   padding:9px 12px;text-align:left;color:#10151c;border-bottom:0}
 .a4 .meas tr.sec td span{display:inline-flex;align-items:center;gap:8px}
 .a4 .meas tr.sec td svg{width:18px;height:18px}
+.a4 .meas.dense{font-size:12.5px}
+.a4 .meas.dense th{padding:10px 4px 8px;font-size:11.5px}
+.a4 .meas.dense td{padding:6px 4px}
+.a4 .meas.dense td:first-child{padding-left:10px}
+.a4 .meas.dense tr.sec td{padding-top:7px;padding-bottom:7px}
+.a4 .meas.dense .u{font-size:10px;margin-left:2px}
+.a4 .meas.dense .olv{padding:1px 7px;font-size:11px}
 .a4 .u{font-size:11px;color:#2f76f6;font-weight:700;margin-left:4px}
 .a4 .olv{display:inline-block;background:#eef1f6;color:#4a5563;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700}
 .a4 .photos{display:grid;grid-template-columns:1fr 1fr;gap:14px;flex:1;min-height:0}
@@ -674,7 +681,7 @@ function measTable(cols){
   const body=ROWS.map(row=>row.sec
     ?`<tr class="sec"><td colspan="${cols.length+1}"><span>${secIcon(row,18).replace('#fff','#f4f6fa')}${esc(row.sec)}</span></td></tr>`
     :`<tr><td>${labelHtml(row)}</td>${cols.map(({c,ref})=>valHtml(c,row,ref)).join('')}</tr>`).join('');
-  return `<div class="box"><table class="meas">${head}${body}</table></div>`;}
+  return `<div class="box"><table class="meas${cols.length>5?' dense':''}">${head}${body}</table></div>`;}
 function newPage(r,first,pageTitle){
   const el=document.createElement('div');el.className='a4';
   el.innerHTML=`<div class="hero"><div><div class="k">${esc(curFolder.name)} \u00B7 MSI Inspection</div>
@@ -698,7 +705,7 @@ function buildPages(){
       <tr><td>Notitie</td><td class="${r.notes?'v':'dim'}">${esc(r.notes||'\u2014')}</td></tr>
     </table></div>`);
   const cols=r.cols.map(c=>({c}));  // Voorbeeld stays in the app only, not in the report
-  const per=5;
+  const per=8;  // up to 8 MSI per table; extra tables stack on the same page while they fit
   for(let i=0;i<cols.length;i+=per){
     put(measTable(cols.slice(i,i+per)));}
   const ph=photoList(r);
