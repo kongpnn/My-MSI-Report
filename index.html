@@ -85,6 +85,11 @@ button{font:inherit;color:inherit}
 .pth{border-radius:14px;overflow:hidden;box-shadow:var(--sh-out);border:0;padding:0;cursor:pointer;background:#fff;text-align:left}
 .pth img{width:100%;aspect-ratio:1/1;object-fit:cover;display:block}
 .pth .nm{display:block;font-size:11.5px;font-weight:600;padding:6px 9px;color:var(--ink)}
+.pth{position:relative}
+.pth .x{position:absolute;top:6px;right:6px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(16,21,28,.62);
+  color:#fff;display:grid;place-items:center;cursor:pointer;padding:0}
+.pth .x:active{background:rgba(16,21,28,.85)}
+.plg{display:inline-flex;vertical-align:-3px;margin-right:6px}
 
 /* ---- measurement table ---- */
 .sechead{display:flex;align-items:center;gap:10px;margin:24px 0 8px}
@@ -317,7 +322,6 @@ function icVga(sz){let pins='';
 /* ===================== form definition ===================== */
 const OL='OL', R_UNITS=['Ω','kΩ','MΩ','GΩ'];
 const ROWS=[
-  {sec:'Voeding',icon:'plug'},
   {k:'u', label:'Power', unit:'V',  fixed:true, ref:'235'},
   {k:'fn',label:'L / N',    unit:'MΩ', ref:'350'},
   {k:'fa',label:'L / PE',    unit:'MΩ', ref:OL},
@@ -332,7 +336,7 @@ const EARTH='<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke=
 const WCLS={L:'L',N:'N',PE:'PE','R+':'Rp','G-':'Gm'};
 const BOLT='<svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M13.6 2 4.5 13.6h6.1L9.4 22l9.1-11.8h-6.1z"/></svg>';
 function labelHtml(row){
-  if(row.k==='u')return `${esc(row.label)}<span class="wc Pw">${BOLT}</span>`;
+  if(row.k==='u')return `<span class="plg">${icPlug(18)}</span>${esc(row.label)}<span class="wc Pw">${BOLT}</span>`;
   if(!row.label.includes(' / '))return esc(row.label);
   return row.label.split(' / ').map(p=>WCLS[p]?`<span class="wc ${WCLS[p]}">${p==='PE'?EARTH:''}${esc(p)}</span>`:esc(p)).join('<span class="wsl">/</span>');}
 const secIcon=(r,sz)=>r.icon==='plug'?icPlug(sz):icVga(sz);
@@ -505,7 +509,12 @@ function shrink(file,max){return new Promise((res,rej)=>{const u=URL.createObjec
 function renderPhotos(){
   const list=photoList(curRep),g=$('#pgrid');g.innerHTML='';
   list.forEach(({p,name})=>{const b=document.createElement('button');b.className='pth';b.type='button';
-    b.innerHTML=`<img src="${p.data}" alt=""><span class="nm">${esc(name)}</span>`;b.onclick=()=>viewPhoto(p);g.appendChild(b);});
+    b.innerHTML=`<img src="${p.data}" alt=""><span class="nm">${esc(name)}</span>`;b.onclick=()=>viewPhoto(p);
+    const x=document.createElement('span');x.className='x';x.setAttribute('role','button');x.setAttribute('aria-label',name+' verwijderen');
+    x.innerHTML='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg>';
+    x.onclick=e=>{e.stopPropagation();confirmBox(name+' verwijderen?','De foto wordt uit dit rapport verwijderd.','Verwijderen',
+      ()=>{curRep.photos=curRep.photos.filter(q=>q!==p);save();renderPhotos();toast(name+' verwijderd');});};
+    b.appendChild(x);g.appendChild(b);});
   $('#photoSec').hidden=!list.length;
   [['loc','#locN'],['note','#noteN']].forEach(([k,id])=>{const n=list.filter(x=>(x.p.src||'note')===k).length;
     const e=$(id);e.hidden=!n;e.textContent=n;});
