@@ -645,9 +645,6 @@ function colMenu(c){
   modal(`<label class="nmedit"><input id="cName" value="${esc(c.name)}" autocomplete="off" enterkeyhint="done" aria-label="Naam van deze MSI"><span class="ic">${ic('pen',18)}</span></label>
     <p class="sh">Kolom ${i+1} van ${curRep.cols.length} \u00B7 tik op de naam om te wijzigen</p>
     <button class="opt" id="c0"><span class="ic">${ic('camera')}</span><span>Foto toevoegen<small>${nf?(nf===1?'1 foto':nf+' foto\u2019s')+' bijgevoegd':'nog geen foto\u2019s'}</small></span></button>
-    <div style="display:flex;gap:10px">
-      <button class="opt" id="c3" style="flex:1" ${i===0?'disabled':''}><span class="ic">${ic('left')}</span><span>Naar links</span></button>
-      <button class="opt" id="c4" style="flex:1" ${i===curRep.cols.length-1?'disabled':''}><span>Naar rechts</span><span class="ic">${ic('right')}</span></button></div>
     <button class="opt danger" id="c5"><span class="ic">${ic('trash')}</span><span>${esc(c.name)} verwijderen</span></button>`);
   // tap the name to rename; saved on Enter, on leaving the field or when the menu closes
   const ni=$('#cName');
@@ -656,8 +653,6 @@ function colMenu(c){
       const d=$('#c5 span:last-child');if(d)d.textContent=nm+' verwijderen';toast('Naam gewijzigd');}};
   ni.onchange=commit;ni.onblur=commit;ni.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ni.blur();}};
   $('#c0').onclick=()=>camMenu('col:'+c.id);
-  const mv=d=>{curRep.cols.splice(i,1);curRep.cols.splice(i+d,0,c);save();renderTable();renderPhotos();closeModal();};
-  $('#c3').onclick=()=>i>0&&mv(-1);$('#c4').onclick=()=>i<curRep.cols.length-1&&mv(1);
   const np=photoCount(curRep,'col:'+c.id);
   $('#c5').onclick=()=>confirmBox(c.name+' verwijderen','Alle metingen in deze kolom worden verwijderd'+(np?' en '+(np===1?'1 foto':np+' foto\u2019s')+' van deze kolom':'')+'.','Verwijderen',
     ()=>{curRep.cols.splice(i,1);curRep.photos=curRep.photos.filter(p=>srcOf(p)!=='col:'+c.id);save();renderTable();renderPhotos();});
